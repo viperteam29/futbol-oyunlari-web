@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>221'i Geçiyoruz · adj ve Ters Matris</title>
+<title>Gökçe 221'i geçiyor · Determinant, A=LU, adj</title>
 <style>
 :root{--bg:#f6f4ef;--card:#fff;--ink:#1f1f1f;--mut:#6b6b6b;--acc:#3b5bdb;--accbg:#e7ecff;--ok:#2b8a3e;--okbg:#e6f6ea;--bad:#c92a2a;--badbg:#fdecec;--hl:#fff1c2;--hlink:#7a5200;--del:#d9d9d9;--line:#e3e0d8}
 *{box-sizing:border-box}
@@ -63,6 +63,15 @@ input.okI{border-color:var(--ok);background:var(--okbg)}input.badI{border-color:
 .frameNav{display:flex;gap:6px;justify-content:center;margin-top:8px}
 .dot{width:8px;height:8px;border-radius:50%;background:#d6d3ca}.dot.on{background:var(--acc)}
 .nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+#cd{position:fixed;right:12px;bottom:12px;background:#1f1f1f;color:#fff;border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.4;text-align:center;z-index:9;opacity:.92}
+#cd b{font-size:15px;font-family:Menlo,monospace}
+.lbrow{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line);font-size:18px}
+.lbrow:last-child{border-bottom:none}
+.lbrow .rk{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:#eee;flex:none}
+.lbrow.first .rk{background:#ffd43b;color:#5c4100}.lbrow.me .rk{background:#dee2e6}
+.lbrow .nm{flex:1;font-weight:600}.lbrow .pt{font-weight:800;font-family:Menlo,monospace}.lbrow small{color:var(--mut);font-weight:400}
+.you{font-size:12px;background:var(--accbg);color:var(--acc);border-radius:6px;padding:2px 6px;margin-left:4px}
+.wrap{padding-bottom:80px}
 @media(max-width:520px){.c{min-width:32px;height:34px;font-size:15px}.hero .big{font-size:30px}.cg{grid-template-columns:repeat(2,minmax(0,1fr))}input.gi{width:54px}}
 </style>
 </head>
@@ -248,54 +257,274 @@ const LEVELS=[
  ]}}
 ];
 
+// ===== shared extra helpers =====
+const fmtC=c=>c===1?'':c===-1?'−':(c<0?'−'+(-c):String(c));
+const opAddS=(c,i,j)=>fmtC(c)+'R'+sub[i+1]+' + R'+sub[j+1];
+const opSwapS=(i,j)=>'R'+sub[i+1]+' ↔ R'+sub[j+1];
+const opScaleS=(c,i)=>fmtC(c)+'R'+sub[i+1];
+const I3=()=>[[1,0,0],[0,1,0],[0,0,1]];
+const mul=(A,B)=>A.map(r=>B[0].map((_,j)=>r.reduce((s,v,k)=>s+v*B[k][j],0)));
+const nz=(a,b)=>{let v;do{v=ri(a,b)}while(v===0);return v};
+const fmtN=v=>{if(Number.isInteger(v))return v<0?'−'+(-v):String(v);for(let d=2;d<=600;d++){const n=Math.round(v*d);if(Math.abs(n/d-v)<1e-9)return fr(n,d).replace('-','−')}return String(v)};
+const pw=(b,e)=>Math.pow(b,e);
+const supN=n=>String(n).split('').map(ch=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[+ch]).join('');
+function rowLabels(n){return [...Array(n)].map((_,i)=>['R'+sub[i+1]])}
+
+// apply add op c*Ri + Rj with drawn calculation
+function addCalc(m,c,i,j){const nr=m[j].map((v,k)=>v+c*m[i][k]);return {row:nr,txt:'R'+sub[j+1]+': '+m[j].map((v,k)=>P(v)+' + '+P(c)+'·'+P(m[i][k])+' = '+nr[k]).join('   ')}}
+
+// ===== DETERMINANT LEVELS =====
+function genOps(n,count){const ops=[];const types=shuffle(['swap','scale','add',pick(['add','scale','swap'])]).slice(0,count);
+ for(const t of types){let i=ri(0,n-1),j;do{j=ri(0,n-1)}while(j===i);
+  if(t==='swap')ops.push({t,i,j,s:opSwapS(i,j),f:-1,why:'yer değiştirme → × (−1)'});
+  if(t==='scale'){const c=pick([2,3,4,-2,5,-1]);ops.push({t,i,c,s:opScaleS(c,i),f:c,why:'satırı '+P(c)+' ile çarpma → × '+P(c)})}
+  if(t==='add'){const c=pick([2,-2,3,-3,1,-1,4,-5]);ops.push({t,i,j,c,s:opAddS(c,i,j),f:1,why:'ekleme → det değişmez'})}}
+ return ops}
+function opsChain(n,d,ops){let lab=[...Array(n)].map((_,i)=>'R'+sub[i+1]);let cur=d;let h=ROW(M(lab.map(x=>[x])),EQ('det = '+fmtN(d)));
+ for(const o of ops){let hl=[];if(o.t==='swap'){[lab[o.i],lab[o.j]]=[lab[o.j],lab[o.i]];hl=[o.i,o.j]}if(o.t==='scale'){lab[o.i]=fmtC(o.c)+lab[o.i];hl=[o.i]}if(o.t==='add'){lab[o.j]=lab[o.j]+'′';hl=[o.j]}
+  const nv=cur*o.f;h+=ROW(OP(o.s),M(lab.map(x=>[x]),{r:hl}),EQ(o.f===1?'det = '+fmtN(cur)+' (değişmez)':'det = '+fmtN(cur)+' · '+P(o.f)+' = '+fmtN(nv)));cur=nv}
+ return {html:h,val:cur}}
+const DET_LEVELS=[
+{name:"Satır işlemleri det'i nasıl değiştirir?",build(){const qs=[0,1,2].map(()=>{const n=pick([3,4]);const d=pick([2,3,-2,4,5,-3,6]);const ops=genOps(n,3);return {n,d,ops}});
+ return [
+ {t:'learn',title:'Determinant = matrisin tek bir sayısı',frames:[
+  ROW(M([[2,1],[4,5]]))+CALC('det = 2·5 − 1·4 = 6')+'<p>Her kare matrisin bir <b>determinantı</b> (det) var. Bu bölümde sayılarla uğraşmayacağız. Sadece <b>satır işlemleri det\'i nasıl değiştirir</b>, onu öğreneceğiz.</p>',
+  ROW(M(rowLabels(3)))+'<p>Matrisin içini bilmesek de olur. Satırları <b>R₁, R₂, R₃</b> diye düşün. 3 tür satır işlemi var.</p>']},
+ {t:'learn',title:'1) Yer değiştirme → × (−1)',frames:[
+  ROW(M(rowLabels(3),{r:[1,2]}),OP('R₂ ↔ R₃'),M([['R₁'],['R₃'],['R₂']],{r:[1,2]}))+'<p>İki satır yer değiştirince det\'in <b>işareti değişir</b>.</p>'+CALC('det = 4  →  4 · (−1) = −4')]},
+ {t:'learn',title:'2) Bir satırı sayıyla çarpma → × o sayı',frames:[
+  ROW(M(rowLabels(3),{r:[1]}),OP('3R₂'),M([['R₁'],['3R₂'],['R₃']],{r:[1]}))+'<p>Bir satırı 3 ile çarparsan det de <b>3 ile çarpılır</b>.</p>'+CALC('det = −4  →  −4 · 3 = −12')+TIP('Nasıl anlarım? Okun üstünde <b>tek satır</b> ve önünde bir sayı var: 3R₂, ½R₃, −2R₁')]},
+ {t:'learn',title:'3) Ekleme → det DEĞİŞMEZ',frames:[
+  ROW(M(rowLabels(3),{r:[2]}),OP('−2R₁ + R₃'),M([['R₁'],['R₂'],['R₃ − 2R₁']],{r:[2]}))+'<p>Bir satıra başka bir satırın katını eklersen det <b>hiç değişmez</b>.</p>'+CALC('det = −12  →  −12 (aynı)')+WARN('Tuzak: −2 sayısını görünce çarpma sanma! Okun üstünde <b>+ ve iki satır</b> varsa bu ekleme işlemidir, det değişmez.')]},
+ {t:'learn',title:'Özet',frames:[CALC('Rᵢ ↔ Rⱼ        →  × (−1)\ncRᵢ            →  × c\ncRᵢ + Rⱼ       →  değişmez')+'<p>Soru gelince: işlemleri <b>sırayla</b> uygula, her birinde det\'i güncelle.</p>']},
+ {t:'mc',q:'det A = 5. B, A\'dan <b>R₁ ↔ R₃</b> ile elde ediliyor. det B = ?',opts:['−5','5','15','0'],a:0,sol:ROW(M(rowLabels(3),{r:[0,2]}),OP('R₁ ↔ R₃'),M([['R₃'],['R₂'],['R₁']],{r:[0,2]}))+CALC('Yer değiştirme → × (−1)\ndet B = 5 · (−1) = −5')},
+ {t:'mc',q:'det A = 5. B, A\'dan <b>4R₁ + R₂</b> ile elde ediliyor. det B = ?',opts:['5','20','−5','9'],a:0,sol:ROW(M(rowLabels(3),{r:[1]}),OP('4R₁ + R₂'),M([['R₁'],['R₂′'],['R₃']],{r:[1]}))+CALC('+ ve iki satır var → ekleme → det değişmez\ndet B = 5')},
+ ...qs.map(({n,d,ops})=>{const ch=opsChain(n,d,ops);return {t:'num',q:'A '+n+'×'+n+', <b>det A = '+fmtN(d)+'</b>. B, A\'dan şu işlemlerle elde ediliyor:'+CALC(ops.map((o,k)=>(k+1)+') '+o.s).join('\n'))+'det B = ?',a:ch.val,sol:ch.html+CALC(ops.map(o=>o.s+' : '+o.why).join('\n'))}})
+ ]}},
+{name:"Formüller: cⁿ, ters, transpoz, çarpım",build(){const n=pick([3,4]);const d=pick([2,3,-2,4,-3]);const e=pick([2,3,-1,5]);const c=pick([2,3,-2]);
+ const T5=shuffle([
+ {q:'det('+P(c)+'A)',a:pw(c,n)*d,s:'det('+P(c)+'A) = '+P(c)+'ⁿ · det A\n= '+P(c)+supN(n)+' · '+P(d)+'\n= '+pw(c,n)+' · '+P(d)+' = '+fmtN(pw(c,n)*d)},
+ {q:'det(A⁻¹)',a:1/d,s:'det(A⁻¹) = 1 / det A = 1/'+P(d)+' = '+fmtN(1/d)},
+ {q:'det('+P(c)+'Aᵀ)',a:pw(c,n)*d,s:'ᵀ\'yi sil → det('+P(c)+'A)\n= '+P(c)+supN(n)+' · '+P(d)+' = '+fmtN(pw(c,n)*d)},
+ {q:'det(A⁻¹Bᵀ)',a:e/d,s:'det(A⁻¹) · det(Bᵀ)\n= (1/'+P(d)+') · '+P(e)+' = '+fmtN(e/d)},
+ {q:'det(('+P(c)+'A)⁻¹)',a:1/(pw(c,n)*d),s:'Önce parantezin içi: det('+P(c)+'A) = '+P(c)+supN(n)+' · '+P(d)+' = '+fmtN(pw(c,n)*d)+'\nSonra ters: 1 / '+P(pw(c,n)*d)+' = '+fmtN(1/(pw(c,n)*d))},
+ {q:'det(A²B)',a:d*d*e,s:'det A · det A · det B\n= '+P(d)+' · '+P(d)+' · '+P(e)+' = '+fmtN(d*d*e)},
+ {q:'det(−A)',a:pw(-1,n)*d,s:'−A = (−1)·A → (−1)ⁿ · det A\n= (−1)'+supN(n)+' · '+P(d)+' = '+fmtN(pw(-1,n)*d)},
+ {q:'det(AᵀB⁻¹)',a:d/e,s:'det(Aᵀ) · det(B⁻¹)\n= '+P(d)+' · (1/'+P(e)+') = '+fmtN(d/e)}
+ ]).slice(0,6);
+ return [
+ {t:'learn',title:'5 formül',frames:[
+  CALC('det(cA)  = cⁿ · det A      (n = satır sayısı!)\ndet(A⁻¹)  = 1 / det A\ndet(Aᵀ)   = det A          (ᵀ\'yi sil)\ndet(AB)   = det A · det B\ndet(A²)   = det A · det A'),
+  ROW(M([['R₁'],['R₂'],['R₃']]),OP('2A'),M([['2R₁'],['2R₂'],['2R₃']],{r:[0,1,2]}))+'<p><b>Neden cⁿ?</b> 2A demek <b>her satır</b> 2 ile çarpılır. 3 satır var, her biri det\'i bir kez 2 ile çarpar: 2·2·2 = 2³.</p>'+WARN('En çok yapılan hata: det(2A) = 2·det A yazmak. 3×3 ise 2³, 4×4 ise 2⁴!')]},
+ {t:'learn',title:'Yöntem: parçala',frames:[
+  '<p>Karışık ifadeyi <b>parçalara ayır</b>, her parçaya kuralını uygula. Örnek: A 3×3, det A = 4, det B = −12</p>'+CALC('det(A⁻¹Bᵀ)\n= det(A⁻¹) · det(Bᵀ)     ← çarpımı ayır\n= (1/4) · det(B)        ← ters → 1/det, ᵀ sil\n= (1/4) · (−12) = −3'),
+  CALC('det((2A)⁻¹)\n= 1 / det(2A)            ← önce dıştaki ters\n= 1 / (2³ · 4)          ← içi: cⁿ\n= 1/32')+TIP('Parantez varsa önce parantezin içi.')]},
+ ...T5.map(x=>({t:'num',q:'A ve B <b>'+n+'×'+n+'</b>, det A = '+fmtN(d)+', det B = '+fmtN(e)+'.<br><b>'+x.q+'</b> = ? <span class="mut">(kesir olabilir: 1/4)</span>',a:x.a,sol:CALC('n = '+n+'\n'+x.s)}))
+ ]}},
+{name:"Determinant hesaplama",build(){const m2=rand2(-4,7);const U=[[nz(-3,4),ri(-3,5),ri(-3,5)],[0,nz(-3,4),ri(-3,5)],[0,0,nz(-3,4)]];
+ const zc=ri(0,2);let Z;do{Z=[[0,0,0],[0,0,0],[0,0,0]].map(r=>r.map(()=>ri(-2,5)));Z[0][zc]=0;Z[2][zc]=0;if(Z[1][zc]===0)Z[1][zc]=ri(1,4)}while(det3(Z)===0);
+ let G;do{G=rand3(-2,3,1)}while(det3(G)===0);
+ const expand=m=>{let s=ROW(M(m,{r:[0]}))+'<p>1. satırdan aç: her eleman × kendi kofaktörü.</p>';for(let j=0;j<3;j++)s+=cofSol(m,0,j);return s+CALC('det = '+[0,1,2].map(j=>P(m[0][j])+'·'+P(cof(m,0,j))).join(' + ')+'\n    = '+det3(m))};
+ return [
+ {t:'learn',title:'2×2: çapraz çarp, çıkar',frames:[
+  ROW(M([['a','b'],['c','d']],{h:['0,0','1,1']}))+'<p>Sol üst × sağ alt = <b>ad</b></p>',
+  ROW(M([['a','b'],['c','d']],{h:['0,1','1,0']}))+'<p>Sağ üst × sol alt = <b>bc</b></p>'+CALC('det = ad − bc'),
+  ROW(M([[3,-2],[1,4]]))+CALC('det = 3·4 − (−2)·1 = 12 + 2 = 14')+WARN('Negatifleri parantez içine al.')]},
+ {t:'learn',title:'Üçgen matris: köşegeni çarp',frames:[
+  ROW(M([[2,-1,1],[0,3,0],[0,0,-2]],{h:['0,0','1,1','2,2']}))+'<p>Köşegenin altı tamamen 0 ise (<b>üst üçgen</b>) det = köşegendeki sayıların çarpımı.</p>'+CALC('det = 2 · 3 · (−2) = −12')]},
+ {t:'learn',title:'3×3: kofaktör açılımı',frames:[
+  ROW(M(signGrid(3)))+'<p>Bir satır seç. Her elemanı <b>işaretiyle</b> ve <b>satırı/sütunu silinince kalan 2×2\'nin det\'iyle</b> çarp, topla.</p>',
+  ROW(M([[4,1,0],[-1,2,2],[5,2,0]],{h:['0,2','1,2','2,2']}))+'<p><b>En çok 0 olan</b> satır/sütunu seç! 3. sütunda iki tane 0 var. Sadece ortadaki 2 kalır, konumu (2,3) → işaret −.</p>',
+  ROW(M([[4,1,0],[-1,2,2],[5,2,0]],delCells(1,2)),OP('kalan'),M([[4,1],[5,2]]))+CALC('det = −2 · (4·2 − 1·5) = −2 · 3 = −6')]},
+ {t:'num',q:'det = ?'+ROW(M(m2)),a:det2(m2),sol:det2Sol(m2)},
+ {t:'num',q:'det = ? (kısayolu kullan)'+ROW(M(U)),a:det3(U),sol:ROW(M(U,{h:['0,0','1,1','2,2']}))+CALC('Üst üçgen → köşegeni çarp\ndet = '+P(U[0][0])+' · '+P(U[1][1])+' · '+P(U[2][2])+' = '+det3(U))},
+ {t:'num',q:'det = ? (en çok 0 olan sütunu kullan)'+ROW(M(Z)),a:det3(Z),sol:'<p>'+(zc+1)+'. sütunda iki tane 0 var, sadece ortadaki kalır.</p>'+cofSol(Z,1,zc)+CALC('det = '+P(Z[1][zc])+' · '+P(cof(Z,1,zc))+' = '+det3(Z))},
+ {t:'num',q:'det = ?'+ROW(M(G)),a:det3(G),sol:expand(G)}
+ ]}},
+{name:"Final: sınav provası (Güz'25 Soru 1 tipi)",build(){const d=pick([2,3,-2,4]);const ops=genOps(4,4);const ch=opsChain(4,d,ops);const c=pick([2,3]);const k=pick([2,3]);
+ const setup='A <b>4×4</b>, <b>det A = '+fmtN(d)+'</b>. B, A\'dan şu işlemlerle elde ediliyor:'+CALC(ops.map((o,i)=>(i+1)+') '+o.s).join('\n'));
+ return [
+ {t:'learn',title:'Gerçek sınav sorusu gibi',frames:[setup+'<p>5 soru gelecek. Kâğıda yaz, her işlemin det\'e etkisini not al.</p>']},
+ {t:'num',q:setup+'(a) <b>det('+c+'A)</b> = ?',a:pw(c,4)*d,sol:CALC('det('+c+'A) = '+c+'⁴ · '+P(d)+' = '+pw(c,4)+' · '+P(d)+' = '+fmtN(pw(c,4)*d))},
+ {t:'num',q:setup+'(b) <b>det(A⁻¹)</b> = ?',a:1/d,sol:CALC('1 / det A = 1/'+P(d)+' = '+fmtN(1/d))},
+ {t:'num',q:setup+'(c) <b>det(Aᵀ)</b> = ?',a:d,sol:CALC('ᵀ\'yi sil → det A = '+fmtN(d))},
+ {t:'num',q:setup+'(d) <b>det(B)</b> = ?',a:ch.val,sol:ch.html},
+ {t:'num',q:setup+'(e) <b>det(A'+supN(k)+'B)</b> = ?',a:pw(d,k)*ch.val,sol:CALC('det(A)'+supN(k)+' · det(B)\n= '+P(d)+supN(k)+' · '+P(ch.val)+'\n= '+fmtN(pw(d,k))+' · '+P(ch.val)+' = '+fmtN(pw(d,k)*ch.val))}
+ ]}}
+];
+
+// ===== LU LEVELS =====
+function genLU(){let L,U,A;do{L=[[1,0,0],[ri(-3,3),1,0],[ri(-3,3),ri(-3,3),1]];U=[[nz(-3,3),ri(-3,4),ri(-3,4)],[0,nz(-3,3),ri(-3,4)],[0,0,nz(-3,4)]];A=mul(L,U)}while(L[1][0]===0||L[2][1]===0||A.flat().some(v=>Math.abs(v)>25));
+ // ops: c = -L
+ const ops=[{c:-L[1][0],i:0,j:1},{c:-L[2][0],i:0,j:2},{c:-L[2][1],i:1,j:2}];return {L,U,A,ops}}
+function elimSol(A,ops){let m=A.map(r=>r.slice());let h='';
+ // step 1: column 1
+ const s1=ops.slice(0,2).filter(o=>o.c!==0);const before=m.map(r=>r.slice());let calc=[];
+ for(const o of ops.slice(0,2)){if(o.c===0){calc.push('R'+sub[o.j+1]+': altı zaten 0, işlem yok');continue}const r=addCalc(m,o.c,o.i,o.j);calc.push(opAddS(o.c,o.i,o.j)+'\n'+r.txt);m[o.j]=r.row}
+ h+='<b>1) 1. sütunun altını sıfırla</b>'+ROW(M(before,{r:[1,2]}),OP(s1.map(o=>opAddS(o.c,o.i,o.j)).join('<br>')||'işlem yok'),M(m,{r:[1,2]}))+CALC(calc.join('\n'));
+ const b2=m.map(r=>r.slice());const o=ops[2];
+ if(o.c===0){h+='<b>2) 2. sütunun altı zaten 0</b>'}else{const r=addCalc(m,o.c,o.i,o.j);m[o.j]=r.row;h+='<b>2) 2. sütunun altını sıfırla</b>'+ROW(M(b2,{r:[2]}),OP(opAddS(o.c,o.i,o.j)),M(m,{r:[2],h:['1,0','2,0','2,1']}))+CALC(opAddS(o.c,o.i,o.j)+'\n'+r.txt)}
+ return {html:h+'<p>Köşegenin altı tamamen 0 → bu <b>U</b>.</p>',U:m}}
+const Eop=o=>{const E=I3();E[o.j][o.i]=o.c;return E};
+const Linv=o=>{const E=I3();E[o.j][o.i]=-o.c;return E};
+function Lsol(ops){return '<p>Her işlemin çarpanının <b>işaretini çevir</b>, L\'de kendi yerine yaz:</p>'+CALC(ops.map(o=>(o.c===0?'(işlem yok)':opAddS(o.c,o.i,o.j))+'  →  L('+(o.j+1)+','+(o.i+1)+') = '+fmtN(-o.c)).join('\n'))}
+const LU_LEVELS=[
+{name:"A = LU ne demek?",build(){return [
+ {t:'learn',title:'Gökçe A=LU\'yu öğreniyor 🚀',frames:[
+  '<p>Amaç: verilen <b>A</b> matrisini iki matrisin çarpımı olarak yazmak:</p>'+CALC('A  =  L  ·  U'),
+  ROW(EQ('U ='),M([[2,-1,1],[0,3,0],[0,0,-2]],{h:['1,0','2,0','2,1']}))+'<p><b>U</b> (Upper = üst): köşegenin <b>altı</b> tamamen 0. A\'ya satır işlemi yapınca en sonda çıkan matris.</p>',
+  ROW(EQ('L ='),M([[1,0,0],[-2,1,0],[5,4,1]],{h:['0,1','0,2','1,2'],g:['0,0','1,1','2,2']}))+'<p><b>L</b> (Lower = alt): köşegenin <b>üstü</b> 0, köşegeni hep <b>1</b>. Yaptığımız satır işlemlerinin sayılarından yapılır.</p>',
+  CALC('Tarif:\n1) A\'yı satır işlemleriyle U\'ya indir\n2) İşlemlerdeki sayıların işaretini çevir → L\n3) Kontrol: L · U = A mı?')+WARN('LU\'da <b>sadece ekleme</b> işlemi (cRᵢ + Rⱼ) kullanılır. Yer değiştirme yok!')]},
+ {t:'mc',q:'Hangisi bir <b>U</b> (üst üçgen) matrisi olabilir?',opts:shuffle([M([[2,1,3],[0,4,1],[0,0,5]]),M([[2,0,0],[1,4,0],[3,1,5]]),M([[2,1,3],[0,4,1],[1,0,5]]),M([[0,1,3],[2,4,1],[3,2,5]])]),a:null,ans:M([[2,1,3],[0,4,1],[0,0,5]]),sol:ROW(M([[2,1,3],[0,4,1],[0,0,5]],{h:['1,0','2,0','2,1']}))+'<p>U\'da köşegenin <b>altındaki</b> 3 yer (sarı) sıfır olmalı.</p>'},
+ {t:'mc',q:'Hangisi bir <b>L</b> matrisi olabilir?',opts:shuffle([M([[1,0,0],[3,1,0],[-2,5,1]]),M([[2,0,0],[3,1,0],[-2,5,4]]),M([[1,3,-2],[0,1,5],[0,0,1]]),M([[1,0,0],[3,1,4],[-2,5,1]])]),a:null,ans:M([[1,0,0],[3,1,0],[-2,5,1]]),sol:ROW(M([[1,0,0],[3,1,0],[-2,5,1]],{g:['0,0','1,1','2,2'],h:['0,1','0,2','1,2']}))+'<p>L: köşegen hep <b>1</b> (yeşil), köşegenin <b>üstü</b> 0 (sarı).</p>'}
+ ]}},
+{name:"Satır işlemi yapmayı öğren",build(){const A=rand3(-3,6,0);const c=pick([2,-2,3,-3,-1]);const i=0,j=ri(1,2);const r=addCalc(A,c,i,j);
+ let B;do{B=rand3(-3,6,0)}while(B[0][0]===0);const k=pick([1,2]);let cc=pick([-2,-3,-1,2]);
+ return [
+ {t:'learn',title:'cRᵢ + Rⱼ nasıl yapılır?',frames:[
+  '<p><b>−2R₁ + R₂</b> demek: 1. satırı −2 ile çarp, 2. satıra <b>ekle</b>. Sadece <b>R₂ değişir</b>, R₁ aynı kalır.</p>',
+  ROW(M([[1,2,3],[2,5,4],[6,1,0]],{r:[0]}))+'<p>R₁ = [1 2 3]. −2 ile çarp: [−2 −4 −6]</p>',
+  ROW(M([[1,2,3],[2,5,4],[6,1,0]],{r:[1]}))+CALC('R₂ = [2 5 4]\n   + [−2 −4 −6]\n   = [0  1  −2]'),
+  ROW(M([[1,2,3],[2,5,4],[6,1,0]],{r:[1]}),OP('−2R₁ + R₂'),M([[1,2,3],[0,1,-2],[6,1,0]],{r:[1]}))+'<p>Eleman eleman: 2 + (−2)(1) = 0, 5 + (−2)(2) = 1, 4 + (−2)(3) = −2</p>'+WARN('Negatifleri <b>parantezle</b> çarp: (−2)(−3) = +6')]},
+ {t:'learn',title:'Hangi sayıyı seçerim?',frames:[
+  ROW(M([[2,1,1],[6,5,2],[-4,3,0]],{h:['0,0','1,0']}))+'<p>6\'yı sıfırlamak istiyorum. Pivot 2. Soru: 2 · <b>?</b> + 6 = 0 → ? = −3</p>'+CALC('Çarpan = −(alttaki sayı) / (pivot)\n       = −6 / 2 = −3    →  −3R₁ + R₂'),
+  ROW(M([[2,1,1],[6,5,2],[-4,3,0]],{h:['0,0','2,0']}))+CALC('−4\'ü sıfırlamak için: −(−4)/2 = 2  →  2R₁ + R₃')]},
+ {t:'grid',q:'<b>'+opAddS(c,i,j)+'</b> işleminden sonra <b>yeni R'+sub[j+1]+'</b> ne olur?'+ROW(M(A,{r:[i,j]})),rows:1,cols:3,a:[r.row],sol:ROW(M(A,{r:[j]}),OP(opAddS(c,i,j)),M(A.map((row,q)=>q===j?r.row:row),{r:[j]}))+CALC(r.txt)},
+ {t:'num',q:'Sarı sayıyı sıfırlamak için <b>?R₁ + R'+sub[k+1]+'</b> işleminde ? kaç olmalı?'+ROW(M(B,{h:['0,0',k+',0']})),a:-B[k][0]/B[0][0],sol:CALC('Çarpan = −(alttaki) / (pivot) = −('+P(B[k][0])+') / '+P(B[0][0])+' = '+fmtN(-B[k][0]/B[0][0])+'\nKontrol: '+P(B[k][0])+' + '+fmtN(-B[k][0]/B[0][0])+'·'+P(B[0][0])+' = 0 ✔')}
+ ]}},
+{name:"U'yu bul",build(){const g1=genLU(),g2=genLU();const s1=elimSol(g1.A,g1.ops),s2=elimSol(g2.A,g2.ops);const ex={A:[[2,-1,1],[-4,5,-2],[10,7,3]],ops:[{c:2,i:0,j:1},{c:-5,i:0,j:2},{c:-4,i:1,j:2}]};const se=elimSol(ex.A,ex.ops);
+ return [
+ {t:'learn',title:'A\'yı U\'ya indirme (Güz\'25 sorusu)',frames:[
+  ROW(EQ('A ='),M(ex.A))+'<p>Sıra hep aynı: önce <b>1. sütunun altı</b> (2 sayı), sonra <b>2. sütunun altı</b> (1 sayı).</p>',
+  ROW(M(ex.A,{h:['0,0','1,0']}))+CALC('−4\'ü sıfırla: −(−4)/2 = 2  →  2R₁ + R₂\nR₂: −4+2·2=0   5+2·(−1)=3   −2+2·1=0'),
+  ROW(M([[2,-1,1],[0,3,0],[10,7,3]],{h:['0,0','2,0']}))+CALC('10\'u sıfırla: −10/2 = −5  →  −5R₁ + R₃\nR₃: 10−5·2=0   7−5·(−1)=12   3−5·1=−2'),
+  ROW(M([[2,-1,1],[0,3,0],[0,12,-2]],{h:['1,1','2,1']}))+CALC('12\'yi sıfırla (pivot artık 3): −12/3 = −4  →  −4R₂ + R₃\nR₃: 0   12−4·3=0   −2−4·0=−2'),
+  ROW(EQ('U ='),M([[2,-1,1],[0,3,0],[0,0,-2]],{h:['1,0','2,0','2,1']}))+'<p>Köşegenin altı 0 → <b>U bulundu</b>.</p>']},
+ {t:'grid',q:'<b>U</b>\'yu bul.'+ROW(EQ('A ='),M(g1.A)),rows:3,cols:3,a:s1.U,sol:s1.html},
+ {t:'grid',q:'<b>U</b>\'yu bul.'+ROW(EQ('A ='),M(g2.A)),rows:3,cols:3,a:s2.U,sol:s2.html}
+ ]}},
+{name:"Elementer matris E ve tersi",build(){const o={c:pick([2,-2,3,-3,4,-5]),i:0,j:pick([1,2])};const o2={c:pick([2,-3,4,-1]),i:1,j:2};
+ return [
+ {t:'learn',title:'E = işlemi birim matrise uygula',frames:[
+  ROW(EQ('I ='),M(I3()))+'<p><b>Birim matris I</b>: köşegen 1, gerisi 0.</p>',
+  ROW(M(I3(),{r:[1]}),OP('2R₁ + R₂'),M([[1,0,0],[2,1,0],[0,0,1]],{r:[1],h:['1,0']}))+'<p>Satır işlemini <b>I\'ya</b> uygularsan <b>elementer matris E</b> çıkar. R₂ = [0 1 0] + 2·[1 0 0] = [2 1 0]</p>'+TIP('Kısayol: cRᵢ + Rⱼ için E = I, sadece (j, i) yerine <b>c</b> yaz.')]},
+ {t:'learn',title:'E⁻¹ = işaretini çevir',frames:[
+  ROW(EQ('E ='),M([[1,0,0],[2,1,0],[0,0,1]],{h:['1,0']}),OP('ters'),M([[1,0,0],[-2,1,0],[0,0,1]],{h:['1,0']}))+'<p>Tersi = işlemi <b>geri alan</b> işlem. +2 eklediysen −2 eklersin. Yani sadece <b>sayının işareti</b> değişir.</p>',
+  CALC('E₃E₂E₁A = U\n⇒ A = E₁⁻¹E₂⁻¹E₃⁻¹ · U\n       └──── L ────┘')+'<p>Yani <b>L = E₁⁻¹ E₂⁻¹ E₃⁻¹</b>. "L\'yi elementer matrislerin çarpımı olarak yaz" sorusunda bunu yazarsın.</p>']},
+ {t:'grid',q:'<b>'+opAddS(o.c,o.i,o.j)+'</b> işleminin elementer matrisi <b>E</b> = ?',rows:3,cols:3,a:Eop(o),sol:ROW(M(I3()),OP(opAddS(o.c,o.i,o.j)),M(Eop(o),{h:[o.j+','+o.i]}))+'<p>I\'nın ('+(o.j+1)+','+(o.i+1)+') yerine '+fmtN(o.c)+' yazıldı.</p>'},
+ {t:'grid',q:'Aynı işlemin tersi <b>E⁻¹</b> = ?'+ROW(EQ('E ='),M(Eop(o))),rows:3,cols:3,a:Linv(o),sol:ROW(M(Eop(o),{h:[o.j+','+o.i]}),OP('ters'),M(Linv(o),{h:[o.j+','+o.i]}))+'<p>Sadece işaret değişti: '+fmtN(o.c)+' → '+fmtN(-o.c)+'</p>'},
+ {t:'grid',q:'<b>'+opAddS(o2.c,o2.i,o2.j)+'</b> işleminin <b>E⁻¹</b> = ?',rows:3,cols:3,a:Linv(o2),sol:ROW(EQ('E ='),M(Eop(o2),{h:['2,1']}),OP('ters'),M(Linv(o2),{h:['2,1']}))}
+ ]}},
+{name:"L'yi bul",build(){const g=genLU();const ops=g.ops;const g2=genLU();const s2=elimSol(g2.A,g2.ops);
+ return [
+ {t:'learn',title:'L kısayolu',frames:[
+  CALC('2R₁ + R₂    →  L(2,1) = −2\n−5R₁ + R₃   →  L(3,1) =  5\n−4R₂ + R₃   →  L(3,2) =  4')+ROW(EQ('L ='),M([[1,0,0],[-2,1,0],[5,4,1]],{h:['1,0','2,0','2,1']}))+'<p>İşlemdeki sayının <b>işaretini çevir</b>, yerine yaz. Köşegen 1, üstü 0.</p>',
+  '<p>Yer nasıl bulunur? <b>cRᵢ + Rⱼ</b> → L\'nin <b>j. satır, i. sütun</b>u. Yani değişen satır = satır no, kullanılan satır = sütun no.</p>'+WARN('İşareti çevirmeyi unutma! −5R₁ + R₃ → L\'ye <b>+5</b>.')]},
+ {t:'grid',q:'U\'ya inerken şu işlemler yapıldı. <b>L</b> = ?'+CALC(ops.map(o=>o.c===0?'(işlem yok: '+'R'+sub[o.j+1]+' sütun '+(o.i+1)+' zaten 0)':opAddS(o.c,o.i,o.j)).join('\n')),rows:3,cols:3,a:g.L,sol:Lsol(ops)+ROW(EQ('L ='),M(g.L,{h:['1,0','2,0','2,1']}))},
+ {t:'grid',q:'<b>L</b>\'yi bul (önce U\'ya indir, işlemleri not al).'+ROW(EQ('A ='),M(g2.A)),rows:3,cols:3,a:g2.L,sol:s2.html+Lsol(g2.ops)+ROW(EQ('L ='),M(g2.L,{h:['1,0','2,0','2,1']}))}
+ ]}},
+{name:"Matris çarpımı (kontrol için)",build(){const A=rand2(-3,4),B=rand2(-3,4);const C=mul(A,B);const g=genLU();const i=ri(1,2),j=ri(0,2);
+ const ent=(X,Y,a,b)=>ROW(M(X,{r:[a]}),EQ('·'),M(Y,{h:[0,1,2].slice(0,Y.length).map(k=>k+','+b)}),EQ('→ '+X[a].map((v,k)=>P(v)+'·'+P(Y[k][b])).join(' + ')+' = '+mul(X,Y)[a][b]));
+ return [
+ {t:'learn',title:'Satır × sütun, çarp ve topla',frames:[
+  ROW(M([[1,2],[3,4]],{r:[0]}),EQ('·'),M([[5,6],[7,8]],{h:['0,0','1,0']}))+CALC('Sonucun (1,1) yeri = 1. satır × 1. sütun\n1·5 + 2·7 = 5 + 14 = 19'),
+  ROW(M([[1,2],[3,4]],{r:[0]}),EQ('·'),M([[5,6],[7,8]],{h:['0,1','1,1']}))+CALC('(1,2) = 1. satır × 2. sütun\n1·6 + 2·8 = 22'),
+  ROW(M([[1,2],[3,4]],{r:[1]}),EQ('·'),M([[5,6],[7,8]],{h:['0,0','1,0']}))+CALC('(2,1) = 2. satır × 1. sütun\n3·5 + 4·7 = 43'),
+  ROW(M([[1,2],[3,4]],{r:[1]}),EQ('·'),M([[5,6],[7,8]],{h:['0,1','1,1']}))+CALC('(2,2) = 3·6 + 4·8 = 50')+ROW(EQ('Sonuç ='),M([[19,22],[43,50]]))+TIP('Karşılıklı çarp, <b>hepsini topla</b>, tek sayı yaz.')]},
+ {t:'grid',q:'Çarpımı bul.'+ROW(M(A),EQ('·'),M(B)),rows:2,cols:2,a:C,sol:[0,1].flatMap(a=>[0,1].map(b=>ent(A,B,a,b))).join('')},
+ {t:'num',q:'L · U çarpımının <b>('+(i+1)+','+(j+1)+')</b> elemanı kaç? (A\'nın o elemanı çıkmalı)'+ROW(EQ('L ='),M(g.L),EQ('U ='),M(g.U)),a:g.A[i][j],sol:ent(g.L,g.U,i,j)+'<p>A\'nın ('+(i+1)+','+(j+1)+') elemanı da '+g.A[i][j]+' ✔. Kontrol bu şekilde yapılır.</p>'}
+ ]}},
+{name:"Final: tam LU sorusu",build(){const g=genLU();const s=elimSol(g.A,g.ops);
+ return [
+ {t:'learn',title:'Sınav sorusu gibi',frames:[ROW(EQ('A ='),M(g.A))+'<p>A = LU olacak şekilde birim alt üçgen L ve üst üçgen U bul. Kâğıt kalemle çöz.</p>'+CALC('1) A → U (satır işlemleri)\n2) İşaretleri çevir → L\n3) L · U = A kontrolü')]},
+ {t:'grid',q:'<b>U</b> = ?'+ROW(EQ('A ='),M(g.A)),rows:3,cols:3,a:g.U,sol:s.html},
+ {t:'grid',q:'<b>L</b> = ?'+ROW(EQ('A ='),M(g.A),EQ('U ='),M(g.U)),rows:3,cols:3,a:g.L,sol:Lsol(g.ops)+ROW(EQ('L ='),M(g.L,{h:['1,0','2,0','2,1']}))},
+ {t:'mc',q:'L\'yi elementer matrislerin çarpımı olarak nasıl yazarız?',opts:['L = E₁⁻¹E₂⁻¹E₃⁻¹','L = E₃E₂E₁','L = E₁E₂E₃','L = U⁻¹A'],a:0,sol:CALC('E₃E₂E₁A = U  ⇒  A = E₁⁻¹E₂⁻¹E₃⁻¹U  ⇒  L = E₁⁻¹E₂⁻¹E₃⁻¹')+ROW(...g.ops.map((o,k)=>EQ('E'+sub[k+1]+'⁻¹=')+M(Linv(o))))}
+ ]}}
+];
+
+// ---------- modules ----------
+const MODS=[
+ {id:'det',icon:'🧮',name:'Determinant',desc:'Satır işlemleri, cⁿ, ters, transpoz, hesaplama',levels:DET_LEVELS},
+ {id:'lu',icon:'🚀',name:"Gökçe A=LU'yu öğreniyor",desc:'Satır işlemi, U, E ve E⁻¹, L, çarpımla kontrol',levels:LU_LEVELS},
+ {id:'adj',icon:'🔁',name:'adj ve ters matris',desc:'Minör, kofaktör, transpoz, adj, A⁻¹',levels:LEVELS}
+];
+const QCOUNT={};MODS.forEach(m=>{QCOUNT[m.id]=m.levels.map(L=>L.build().filter(s=>s.t!=='learn').length)});
+const MAXPTS=MODS.reduce((s,m)=>s+QCOUNT[m.id].reduce((a,b)=>a+b,0)*10,0);
+
 // ---------- state ----------
-let st={xp:0,done:{}};try{const s=JSON.parse(localStorage.getItem('adj221')||'null');if(s)st=s}catch(e){}
-const save=()=>{try{localStorage.setItem('adj221',JSON.stringify(st))}catch(e){}};
+let st={best:{}};try{const s=JSON.parse(localStorage.getItem('gokce221')||'null');if(s&&s.best)st=s}catch(e){}
+const save=()=>{try{localStorage.setItem('gokce221',JSON.stringify(st))}catch(e){}};
+const key=(m,i)=>m+':'+i;
+const myPts=()=>Object.values(st.best).reduce((s,v)=>s+v*10,0);
 const app=document.getElementById('app');
 let cur=null;
 
-function home(){app.innerHTML='<div class="hero"><div style="font-size:56px">🎯</div><div class="big">Gökçe, bu sefer<br><span>221\'i geçiyoruz!</span></div><p class="mut">adj, kofaktör ve ters matris · sıfırdan, adım adım</p><button id="go" style="font-size:20px;padding:16px 44px;margin-top:16px">Başla</button></div>';document.getElementById('go').onclick=map}
-function map(){let h='<div class="top"><h2 style="margin:0;flex:1">Bölümler</h2><span class="xp">⭐ '+st.xp+' XP</span></div><p class="mut">Sırayla git. Her bölüm önce anlatır, sonra sorar.</p>';
- LEVELS.forEach((L,i)=>{const d=st.done[i];const lock=i>0&&!st.done[i-1]&&!d;h+='<button class="lv '+(d?'done':'')+(lock?' lock':'')+'" data-i="'+i+'" '+(lock?'disabled':'')+'><span class="num">'+(d?'✓':(i+1))+'</span><span>'+L.name+'</span><span class="stars">'+(d?'★'.repeat(d)+'☆'.repeat(3-d):(lock?'🔒':''))+'</span></button>'});
- h+='<div style="text-align:center;margin-top:10px"><button class="sec" id="home">Ana sayfa</button></div>';app.innerHTML=h;
- app.querySelectorAll('.lv').forEach(b=>b.onclick=()=>startLevel(+b.dataset.i));document.getElementById('home').onclick=home}
-function startLevel(i){cur={i,steps:LEVELS[i].build(),k:0,f:0,right:0,total:0,answered:false};cur.total=cur.steps.filter(s=>s.t!=='learn').length;render()}
-function header(){const p=Math.round(100*cur.k/cur.steps.length);return '<div class="top"><button class="sec" id="back" style="padding:8px 12px">✕</button><div class="bar"><div style="width:'+p+'%"></div></div><span class="xp">⭐ '+st.xp+'</span></div><div class="mut" style="font-size:14px">'+(cur.i+1)+'. '+LEVELS[cur.i].name+'</div>'}
+// ---------- countdown ----------
+const EXAM=Date.UTC(2026,10,27,13,0,0);
+const cd=document.createElement('div');cd.id='cd';document.body.appendChild(cd);
+function tick(){const ms=EXAM-Date.now();if(ms<=0){cd.innerHTML='📝 Sınav başladı, başarılar!';return}
+ const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);
+ cd.innerHTML='⏳ Sınava kalan<br><b>'+(h>0?h+' sa ':'')+String(m).padStart(2,'0')+' dk '+String(s).padStart(2,'0')+' sn</b>'}
+tick();setInterval(tick,1000);
+
+// ---------- screens ----------
+function home(){let h='<div class="hero" style="padding-bottom:10px"><div style="font-size:52px">🎯</div><div class="big">Gökçe, bu sefer<br><span>221\'i geçiyoruz!</span></div><p class="mut">Neyi çalışmak istiyorsun? Bir konu seç.</p></div>';
+ MODS.forEach(m=>{const tot=QCOUNT[m.id].reduce((a,b)=>a+b,0);const got=m.levels.reduce((s,_,i)=>s+(st.best[key(m.id,i)]||0),0);
+  h+='<button class="lv mod" data-m="'+m.id+'"><span class="num" style="font-size:24px;background:#fff4d6">'+m.icon+'</span><span style="flex:1"><b style="font-size:18px">'+m.name+'</b><br><span class="mut" style="font-size:14px">'+m.desc+'</span></span><span class="stars" style="color:var(--acc);font-size:14px">'+got+'/'+tot+'</span></button>'});
+ h+='<div style="text-align:center;margin-top:14px"><button class="sec" id="lb">🏆 Puan tablosu</button></div>';
+ app.innerHTML=h;app.querySelectorAll('.mod').forEach(b=>b.onclick=()=>modScreen(b.dataset.m));document.getElementById('lb').onclick=board;window.scrollTo(0,0)}
+function modScreen(mid){const m=MODS.find(x=>x.id===mid);
+ let h='<div class="top"><button class="sec" id="hm" style="padding:8px 12px">←</button><h2 style="margin:0;flex:1">'+m.icon+' '+m.name+'</h2></div><p class="mut">İstediğin bölümden başla, bildiklerini atla. Her bölüm önce anlatır, sonra sorar.</p>';
+ m.levels.forEach((L,i)=>{const b=st.best[key(mid,i)];const t=QCOUNT[mid][i];const stars=b===undefined?0:(b>=t?3:b>=t*0.6?2:1);
+  h+='<button class="lv '+(b!==undefined?'done':'')+'" data-i="'+i+'"><span class="num">'+(b!==undefined?'✓':(i+1))+'</span><span style="flex:1">'+L.name+'</span><span class="stars">'+(b!==undefined?'★'.repeat(stars)+'☆'.repeat(3-stars):'')+'</span></button>'});
+ app.innerHTML=h;app.querySelectorAll('.lv').forEach(b=>b.onclick=()=>startLevel(mid,+b.dataset.i));document.getElementById('hm').onclick=home;window.scrollTo(0,0)}
+function board(){const me=myPts();
+ app.innerHTML='<div class="top"><button class="sec" id="hm" style="padding:8px 12px">←</button><h2 style="margin:0;flex:1">🏆 Puan tablosu</h2></div>'+
+ '<div class="card" style="padding:8px 16px">'+
+ '<div class="lbrow first"><span class="rk">1</span><span class="nm">👑 Can</span><span class="pt">'+MAXPTS+' <small>/ '+MAXPTS+'</small></span></div>'+
+ '<div class="lbrow me"><span class="rk">2</span><span class="nm">Gökçe <span class="you">sen</span></span><span class="pt">'+me+' <small>/ '+MAXPTS+'</small></span></div></div>'+
+ '<p class="mut" style="text-align:center">Can hepsini full yaptı 😎 Her doğru cevap 10 puan, her bölümün en iyi skorun sayılır.</p>'+
+ '<div style="text-align:center"><button id="go2">Çalışmaya devam →</button></div>';
+ document.getElementById('hm').onclick=home;document.getElementById('go2').onclick=home;window.scrollTo(0,0)}
+function startLevel(mid,i){const m=MODS.find(x=>x.id===mid);cur={mid,i,steps:m.levels[i].build(),k:0,f:0,right:0,answered:false};cur.total=cur.steps.filter(s=>s.t!=='learn').length;render()}
+function header(){const m=MODS.find(x=>x.id===cur.mid);const p=Math.round(100*cur.k/cur.steps.length);return '<div class="top"><button class="sec" id="back" style="padding:8px 12px">✕</button><div class="bar"><div style="width:'+p+'%"></div></div><span class="xp">✅ '+cur.right+'</span></div><div class="mut" style="font-size:14px">'+m.icon+' '+m.name+' · '+(cur.i+1)+'. '+m.levels[cur.i].name+'</div>'}
 function render(){if(cur.k>=cur.steps.length)return finish();const s=cur.steps[cur.k];cur.answered=false;
  let h=header()+'<div class="card">';
- if(s.t==='learn'){const fr_=s.frames;h+='<div class="mut" style="font-size:13px;font-weight:700;letter-spacing:.5px">📘 ÖĞREN</div><h2>'+s.title+'</h2><div id="fr">'+fr_[cur.f]+'</div>';
-  if(fr_.length>1)h+='<div class="frameNav">'+fr_.map((_,k)=>'<span class="dot '+(k===cur.f?'on':'')+'"></span>').join('')+'</div>';
-  h+='<div class="nav"><button class="sec" id="prev" '+(cur.f===0&&cur.k===0?'disabled':'')+'>Geri</button><button id="next">'+(cur.f<fr_.length-1?'Devam':'Anladım →')+'</button></div></div>';app.innerHTML=h;
-  document.getElementById('next').onclick=()=>{if(cur.f<fr_.length-1)cur.f++;else{cur.k++;cur.f=0}render()};
+ if(s.t==='learn'){const F=s.frames;h+='<div class="mut" style="font-size:13px;font-weight:700;letter-spacing:.5px">📘 ÖĞREN</div><h2>'+s.title+'</h2><div>'+F[cur.f]+'</div>';
+  if(F.length>1)h+='<div class="frameNav">'+F.map((_,k)=>'<span class="dot '+(k===cur.f?'on':'')+'"></span>').join('')+'</div>';
+  h+='<div class="nav"><button class="sec" id="prev" '+(cur.f===0&&cur.k===0?'disabled':'')+'>Geri</button><span style="display:flex;gap:8px"><button class="sec" id="skip">Biliyorum, sorulara geç</button><button id="next">'+(cur.f<F.length-1?'Devam':'Anladım →')+'</button></span></div></div>';app.innerHTML=h;
+  document.getElementById('next').onclick=()=>{if(cur.f<F.length-1)cur.f++;else{cur.k++;cur.f=0}render()};
+  document.getElementById('skip').onclick=()=>{let k=cur.k;while(k<cur.steps.length&&cur.steps[k].t==='learn')k++;cur.k=k;cur.f=0;render()};
   document.getElementById('prev').onclick=()=>{if(cur.f>0)cur.f--;else if(cur.k>0){cur.k--;const p=cur.steps[cur.k];cur.f=p.t==='learn'?p.frames.length-1:0}render()};
  }else{h+='<div class="mut" style="font-size:13px;font-weight:700;letter-spacing:.5px">✏️ SORU</div><div>'+s.q+'</div>';
-  if(s.t==='mc'){h+='<div class="opts">'+s.opts.map((o,k)=>'<button class="opt" data-k="'+k+'">'+o+'</button>').join('')+'</div>'}
-  if(s.t==='num'){h+='<div class="row"><input class="n" id="ans" inputmode="text" placeholder="cevap" autocomplete="off"></div>'}
+  if(s.t==='mc')h+='<div class="opts">'+s.opts.map((o,k)=>'<button class="opt" data-k="'+k+'">'+o+'</button>').join('')+'</div>';
+  if(s.t==='num')h+='<div class="row"><input class="n" id="ans" placeholder="cevap" autocomplete="off"></div>';
   if(s.t==='grid'){h+='<div class="row"><span class="mx"><span class="mg" style="grid-template-columns:repeat('+s.cols+',auto)">';for(let r=0;r<s.rows;r++)for(let c=0;c<s.cols;c++)h+='<input class="gi" data-r="'+r+'" data-c="'+c+'" autocomplete="off">';h+='</span></span></div>'}
-  h+='<div class="err" id="err"></div><div id="fb"></div><div class="nav"><span></span><button id="chk">Kontrol et</button></div></div>';app.innerHTML=h;
+  h+='<div class="err" id="err"></div><div id="fb"></div><div class="nav"><button class="sec" id="pass">Atla</button><button id="chk">Kontrol et</button></div></div>';app.innerHTML=h;
   let sel=null;if(s.t==='mc')app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(cur.answered)return;app.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.k;document.getElementById('err').textContent=''});
-  app.querySelectorAll('input').forEach(x=>x.oninput=()=>{document.getElementById('err').textContent=''});
+  app.querySelectorAll('input').forEach(x=>{x.oninput=()=>{document.getElementById('err').textContent=''};x.onkeydown=e=>{if(e.key==='Enter')document.getElementById('chk').click()}});
   const fi=app.querySelector('input');if(fi)fi.focus();
-  app.querySelectorAll('input').forEach(x=>x.onkeydown=e=>{if(e.key==='Enter')document.getElementById('chk').click()});
+  document.getElementById('pass').onclick=()=>{cur.k++;cur.f=0;render()};
   document.getElementById('chk').onclick=()=>{if(cur.answered){cur.k++;cur.f=0;render();return}check(s,sel)}}
- document.getElementById('back').onclick=map;window.scrollTo(0,0)}
+ document.getElementById('back').onclick=()=>modScreen(cur.mid);window.scrollTo(0,0)}
 function check(s,sel){let ok=false;const err=document.getElementById('err');
- if(s.t==='mc'){if(sel===null){err.textContent='Önce bir şık seç.';return}const correct=s.a!==null?s.a:s.opts.indexOf(s.ans);ok=sel===correct;
-  app.querySelectorAll('.opt').forEach((b,k)=>{if(k===correct)b.classList.add('ok');else if(k===sel)b.classList.add('bad')})}
+ if(s.t==='mc'){if(sel===null){err.textContent='Önce bir şık seç.';return}const correct=(s.a!==null&&s.a!==undefined)?s.a:s.opts.indexOf(s.ans);ok=sel===correct;app.querySelectorAll('.opt').forEach((b,k)=>{if(k===correct)b.classList.add('ok');else if(k===sel)b.classList.add('bad')})}
  if(s.t==='num'){const v=parseAns(document.getElementById('ans').value);if(v===null){err.textContent='Bir sayı yaz (örnek: 5, −3 veya 2/3).';return}ok=same(v,s.a);document.getElementById('ans').classList.add(ok?'okI':'badI')}
  if(s.t==='grid'){const ins=[...app.querySelectorAll('.gi')];const vals=ins.map(x=>parseAns(x.value));if(vals.some(v=>v===null)){err.textContent='Bütün kutuları doldur (kesir yazabilirsin: 2/3).';return}
-  ok=true;ins.forEach((x,k)=>{const r=+x.dataset.r,c=+x.dataset.c;const g=same(vals[k],s.a[r][c]);x.classList.add(g?'okI':'badI');if(!g)ok=false})}
- cur.answered=true;if(ok){cur.right++;st.xp+=10;save()}
- const praise=pick(['Harika! 🎉','Süpersin! 💪','Tam isabet! 🎯','Aynen böyle! ✨']);
- document.getElementById('fb').innerHTML=ok?'<div class="fb ok"><h3>'+praise+' +10 XP</h3><details><summary class="mut" style="cursor:pointer">Çözümü yine de gör</summary>'+s.sol+'</details></div>':'<div class="fb bad"><h3>Olmadı, doğrusu böyle 👇</h3>'+s.sol+(s.t==='grid'?'<p class="mut">Kırmızı kutular yanlış olanlar.</p>':'')+'</div>';
- const b=document.getElementById('chk');b.textContent='Devam →';app.querySelectorAll('.opt').forEach(x=>x.disabled=false);
- document.querySelector('.top .xp').textContent='⭐ '+st.xp}
-function finish(){const r=cur.total?cur.right/cur.total:1;const stars=r>=0.99?3:r>=0.6?2:1;st.done[cur.i]=Math.max(st.done[cur.i]||0,stars);st.xp+=20;save();
- const last=cur.i===LEVELS.length-1;
- app.innerHTML='<div class="hero"><div style="font-size:56px">'+(stars===3?'🏆':stars===2?'🎉':'💪')+'</div><div class="big" style="font-size:30px">'+(last?'Gökçe, sınava hazırsın!':'Bölüm bitti!')+'</div><p style="font-size:28px;color:#e8b500">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'</p><p>'+cur.right+' / '+cur.total+' doğru · +20 XP bonus</p>'+(stars<3?'<p class="mut">Tekrar oynarsan sorular yeni sayılarla gelir.</p>':'')+
- '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="sec" id="again">Tekrar oyna</button>'+(last?'':'<button id="nextL">Sonraki bölüm →</button>')+'<button class="sec" id="mapB">Bölümler</button></div></div>';
- document.getElementById('again').onclick=()=>startLevel(cur.i);document.getElementById('mapB').onclick=map;if(!last)document.getElementById('nextL').onclick=()=>startLevel(cur.i+1)}
+  ok=true;ins.forEach((x,k)=>{const g=same(vals[k],s.a[+x.dataset.r][+x.dataset.c]);x.classList.add(g?'okI':'badI');if(!g)ok=false})}
+ cur.answered=true;if(ok)cur.right++;
+ const praise=pick(['Harika! 🎉','Süpersin Gökçe! 💪','Tam isabet! 🎯','Aynen böyle! ✨']);
+ document.getElementById('fb').innerHTML=ok?'<div class="fb ok"><h3>'+praise+' +10</h3><details><summary class="mut" style="cursor:pointer">Çözümü yine de gör</summary>'+s.sol+'</details></div>':'<div class="fb bad"><h3>Olmadı, doğrusu böyle 👇</h3>'+s.sol+(s.t==='grid'?'<p class="mut">Kırmızı kutular yanlış olanlar.</p>':'')+'</div>';
+ document.getElementById('chk').textContent='Devam →';document.getElementById('pass').style.visibility='hidden';
+ document.querySelector('.top .xp').textContent='✅ '+cur.right}
+function finish(){const kk=key(cur.mid,cur.i);st.best[kk]=Math.max(st.best[kk]||0,cur.right);save();
+ const r=cur.total?cur.right/cur.total:1;const stars=r>=0.99?3:r>=0.6?2:1;const m=MODS.find(x=>x.id===cur.mid);const last=cur.i===m.levels.length-1;
+ app.innerHTML='<div class="hero"><div style="font-size:56px">'+(stars===3?'🏆':stars===2?'🎉':'💪')+'</div><div class="big" style="font-size:30px">Bölüm bitti!</div><p style="font-size:28px;color:#e8b500">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'</p><p>'+cur.right+' / '+cur.total+' doğru · toplam puanın <b>'+myPts()+'</b></p>'+(stars<3?'<p class="mut">Tekrar oynarsan sorular yeni sayılarla gelir.</p>':'')+
+ '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="sec" id="again">Tekrar oyna</button>'+(last?'':'<button id="nextL">Sonraki bölüm →</button>')+'<button class="sec" id="modB">Bölümler</button><button class="sec" id="lbB">🏆 Puan tablosu</button></div></div>';
+ document.getElementById('again').onclick=()=>startLevel(cur.mid,cur.i);document.getElementById('modB').onclick=()=>modScreen(cur.mid);document.getElementById('lbB').onclick=board;if(!last)document.getElementById('nextL').onclick=()=>startLevel(cur.mid,cur.i+1)}
 home();
+
 </script>
 </body>
 </html>
