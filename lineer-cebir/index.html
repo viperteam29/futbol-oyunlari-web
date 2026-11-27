@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>221'i Geçiyoruz · adj ve Ters Matris</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1f1f1f;--mut:#6b6b6b;--acc:#3b5bdb;--accbg:#e7ecff;--ok:#2b8a3e;--okbg:#e6f6ea;--bad:#c92a2a;--badbg:#fdecec;--hl:#fff1c2;--hlink:#7a5200;--del:#d9d9d9;--line:#e3e0d8}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.55}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+button{font:inherit;cursor:pointer;border:none;border-radius:12px;padding:12px 20px;background:var(--acc);color:#fff;font-weight:600}
+button.sec{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+.card{background:var(--card);border-radius:18px;padding:20px;border:1px solid var(--line);margin:12px 0}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.bar{flex:1;height:10px;background:#e8e5dd;border-radius:6px;overflow:hidden}
+.bar>div{height:100%;background:var(--acc);transition:width .4s}
+.xp{font-weight:700;color:var(--acc);white-space:nowrap}
+h1{font-size:30px;line-height:1.2;margin:0 0 10px}
+h2{font-size:22px;margin:0 0 8px}
+.mut{color:var(--mut)}
+.mx{display:inline-flex;position:relative;padding:6px 14px;vertical-align:middle;margin:4px}
+.mx:before,.mx:after{content:"";position:absolute;top:0;bottom:0;width:8px;border:2px solid var(--ink)}
+.mx:before{left:0;border-right:none}.mx:after{right:0;border-left:none}
+.mg{display:grid;gap:4px}
+.c{min-width:40px;height:38px;padding:0 6px;display:flex;align-items:center;justify-content:center;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:17px;border-radius:7px;transition:all .3s}
+.c.r{background:var(--accbg);color:var(--acc)}
+.c.h{background:var(--hl);color:var(--hlink);font-weight:700;box-shadow:inset 0 0 0 2px #e8b500}
+.c.x{background:var(--del);color:#9a9a9a;text-decoration:line-through}
+.c.g{background:var(--okbg);color:var(--ok);font-weight:700}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.op{font-size:15px;color:var(--acc);text-align:center;font-family:Menlo,monospace;margin:0 4px}
+.op b{display:block;font-size:24px;line-height:1}
+.eq{font-size:20px;margin:0 4px}
+.calc{font-family:"SF Mono",Menlo,Consolas,monospace;background:#f4f2ec;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:16px;white-space:pre-wrap}
+.tip{background:var(--accbg);border-radius:12px;padding:10px 14px;margin:10px 0}
+.warn{background:#fff4d6;border-radius:12px;padding:10px 14px;margin:10px 0}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opt{background:#fff;color:var(--ink);border:2px solid var(--line);text-align:left;font-weight:500;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.opt.sel{border-color:var(--acc);background:var(--accbg)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}
+input.n{font:inherit;font-family:Menlo,monospace;font-size:18px;width:110px;padding:10px;border:2px solid var(--line);border-radius:10px;text-align:center}
+input.gi{font:inherit;font-family:Menlo,monospace;font-size:16px;width:64px;height:40px;border:2px solid var(--line);border-radius:8px;text-align:center}
+input.okI{border-color:var(--ok);background:var(--okbg)}input.badI{border-color:var(--bad);background:var(--badbg)}
+.fb{border-radius:14px;padding:14px 16px;margin-top:14px}
+.fb.ok{background:var(--okbg)}.fb.bad{background:var(--badbg)}
+.fb h3{margin:0 0 6px;font-size:19px}
+.err{color:var(--bad);font-size:14px;margin-top:6px}
+.lv{display:flex;align-items:center;gap:14px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;color:var(--ink);text-align:left;width:100%;font-weight:500}
+.lv .num{width:40px;height:40px;border-radius:50%;background:var(--accbg);color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.lv.done .num{background:var(--okbg);color:var(--ok)}
+.lv.lock{opacity:.45}
+.stars{margin-left:auto;color:#e8b500;letter-spacing:2px;white-space:nowrap}
+.hero{text-align:center;padding:40px 10px}
+.hero .big{font-size:40px;line-height:1.15;font-weight:800;margin:20px 0}
+.hero .big span{color:var(--acc)}
+.cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.cf{border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center;font-size:13px}
+.cf .c{min-width:24px;height:26px;font-size:13px;padding:0 3px}
+.cf .mx{padding:3px 9px;margin:2px}
+.frameNav{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#d6d3ca}.dot.on{background:var(--acc)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+@media(max-width:520px){.c{min-width:32px;height:34px;font-size:15px}.hero .big{font-size:30px}.cg{grid-template-columns:repeat(2,minmax(0,1fr))}input.gi{width:54px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+// ---------- math helpers ----------
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
+function fr(n,d){if(d===undefined)d=1;if(d<0){n=-n;d=-d}const g=gcd(n,d);n/=g;d/=g;return d===1?String(n):n+'/'+d}
+const P=x=>typeof x==='number'&&x<0?'('+x+')':String(x);
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function optsWith(correct,pool){const out=[correct];for(const p of shuffle(pool)){if(out.length>=4)break;if(!out.includes(p))out.push(p)}return shuffle(out)}
+const det2=m=>m[0][0]*m[1][1]-m[0][1]*m[1][0];
+const minorM=(m,i,j)=>m.filter((_,r)=>r!==i).map(row=>row.filter((_,c)=>c!==j));
+const det3=m=>m[0][0]*det2(minorM(m,0,0))-m[0][1]*det2(minorM(m,0,1))+m[0][2]*det2(minorM(m,0,2));
+const sgn=(i,j)=>(i+j)%2===0?1:-1;
+const cof=(m,i,j)=>sgn(i,j)*det2(minorM(m,i,j));
+const cofMat=m=>m.map((_,i)=>m.map((_,j)=>cof(m,i,j)));
+const T=m=>m[0].map((_,j)=>m.map(r=>r[j]));
+const adj3=m=>T(cofMat(m));
+const sub=['₀','₁','₂','₃','₄'];
+function parseAns(s){s=String(s).trim().replace(/\s/g,'').replace('−','-').replace(',','.');if(!s)return null;
+ if(/^[-+]?\d+(\.\d+)?\/[-+]?\d+(\.\d+)?$/.test(s)){const[a,b]=s.split('/').map(Number);if(b===0)return null;return a/b}
+ if(/^[-+]?\d+(\.\d+)?$/.test(s))return Number(s);return null}
+const same=(a,b)=>Math.abs(a-b)<1e-6;
+
+// ---------- drawing ----------
+// M(rows,{r:[rowIdx], h:['i,j'], x:['i,j'], g:['i,j']})
+function M(rows,o={}){const cols=rows[0].length;let s='<span class="mx"><span class="mg" style="grid-template-columns:repeat('+cols+',auto)">';
+ rows.forEach((row,i)=>row.forEach((v,j)=>{const k=i+','+j;let c='c';if(o.r&&o.r.includes(i))c+=' r';if(o.h&&o.h.includes(k))c+=' h';if(o.x&&o.x.includes(k))c+=' x';if(o.g&&o.g.includes(k))c+=' g';
+ s+='<span class="'+c+'">'+(typeof v==='number'?(v<0?'−'+(-v):v):v)+'</span>'}));return s+'</span></span>'}
+const OP=t=>'<span class="op">'+t+'<b>⟶</b></span>';
+const EQ=t=>'<span class="eq">'+t+'</span>';
+const ROW=(...a)=>'<div class="row">'+a.join('')+'</div>';
+const CALC=t=>'<div class="calc">'+t+'</div>';
+const TIP=t=>'<div class="tip">'+t+'</div>';
+const WARN=t=>'<div class="warn">'+t+'</div>';
+const signGrid=n=>[...Array(n)].map((_,i)=>[...Array(n)].map((_,j)=>sgn(i,j)>0?'+':'−'));
+function delCells(i,j,n=3){const x=[],h=[];for(let a=0;a<n;a++)for(let b=0;b<n;b++){(a===i||b===j?x:h).push(a+','+b)}return{x,h}}
+function det2Sol(m){const[a,b]=m[0],[c,d]=m[1];
+ return ROW(M(m,{h:['0,0','1,1']}),EQ('→'),EQ(P(a)+'·'+P(d)+' = '+(a*d)))+ROW(M(m,{h:['0,1','1,0']}),EQ('→'),EQ(P(b)+'·'+P(c)+' = '+(b*c)))+CALC('det = '+(a*d)+' − '+P(b*c)+' = '+det2(m))}
+function cofSol(m,i,j){const {x,h}=delCells(i,j);const mn=minorM(m,i,j);const d=det2(mn);const s=sgn(i,j);
+ return ROW(M(m,{x,h}),OP((i+1)+'. satır ve '+(j+1)+'. sütun silinir'),M(mn))+
+ CALC('Minör = '+P(mn[0][0])+'·'+P(mn[1][1])+' − '+P(mn[0][1])+'·'+P(mn[1][0])+' = '+d+'\nİşaret: '+(i+1)+'+'+(j+1)+' = '+(i+j+2)+' → '+(s>0?'çift → +':'tek → −')+'\nC'+sub[i+1]+sub[j+1]+' = '+(s>0?'+':'−')+'('+d+') = '+(s*d))}
+function cofGrid(m){let s='<div class="cg">';for(let i=0;i<3;i++)for(let j=0;j<3;j++){const {x,h}=delCells(i,j);const mn=minorM(m,i,j),d=det2(mn),sg=sgn(i,j);
+ s+='<div class="cf"><b>C'+sub[i+1]+sub[j+1]+'</b> ('+(sg>0?'+':'−')+')<br>'+M(m,{x,h})+'<br>'+P(mn[0][0])+'·'+P(mn[1][1])+' − '+P(mn[0][1])+'·'+P(mn[1][0])+' = '+d+'<br><b>= '+(sg*d)+'</b></div>'}return s+'</div>'}
+function adjSol(m){const C=cofMat(m),Ad=T(C);return '<b>1) 9 kofaktörü hesapla:</b>'+cofGrid(m)+'<b>2) Kofaktör matrisini transpoz et:</b>'+ROW(M(C,{r:[0]}),OP('transpoz'),M(Ad,{h:['0,0','1,0','2,0']}))+'<span class="mut">1. satır → 1. sütun oldu. Sağdaki matris adj(A).</span>'}
+
+// ---------- random generators ----------
+function rand2(lo=-4,hi=6){return [[ri(lo,hi),ri(lo,hi)],[ri(lo,hi),ri(lo,hi)]]}
+function rand3(lo=-2,hi=4,zeros=2){let m;do{m=[[0,0,0],[0,0,0],[0,0,0]].map(r=>r.map(()=>ri(lo,hi)));for(let z=0;z<zeros;z++)m[ri(0,2)][ri(0,2)]=0}while(det3(m)===0);return m}
+
+// ---------- levels ----------
+const LEVELS=[
+{name:"Matris nedir?",build(){const m=[[1,2,3],[4,5,6],[7,8,9]];const R=rand3(0,9,0);const i=ri(0,2),j=ri(0,2);const i2=ri(0,2),j2=ri(0,2);
+ return [
+ {t:'learn',title:'Matris = sayı tablosu',frames:[
+  ROW(M([[2,-1,3],[0,5,4]]))+'<p>Bu bir <b>matris</b>. İçinde sayılar satır satır dizilmiş.</p>',
+  ROW(M([[2,-1,3],[0,5,4]],{r:[0]}))+'<p><b>Satır</b> = yatay sıra. Mavi olan <b>1. satır</b>. Bu matriste 2 satır var.</p>',
+  ROW(M([[2,-1,3],[0,5,4]],{h:['0,2','1,2']}))+'<p><b>Sütun</b> = dikey sıra. Sarı olan <b>3. sütun</b>. Bu matriste 3 sütun var.</p>',
+  ROW(M([[2,-1,3],[0,5,4]]))+'<p>Boyut söylenirken <b>önce satır, sonra sütun</b> söylenir: bu matris <b>2×3</b> ("iki çarpı üç").</p>'+TIP('Sınavdaki matrislerin çoğu <b>3×3</b>: 3 satır, 3 sütun.')]},
+ {t:'learn',title:'Her elemanın bir adresi var',frames:[
+  ROW(M(m,{h:['1,2']}))+'<p>Sarı eleman <b>2. satırda</b> ve <b>3. sütunda</b>. Adresi <b>a₂₃</b> ve değeri <b>6</b>.</p>'+TIP('a<sub>ij</sub>: i = satır numarası, j = sütun numarası. Yine önce satır!'),
+  ROW(M(m,{h:['2,0']}))+'<p>Bu da <b>a₃₁ = 7</b>: 3. satır, 1. sütun.</p>']},
+ {t:'mc',q:'Bu matris kaç × kaç?'+ROW(M([[1,0,4,2],[3,5,1,0]])),opts:['2×4','4×2','2×2','8'],a:0,sol:ROW(M([[1,0,4,2],[3,5,1,0]],{r:[0,1]}))+'<p>2 satır (yatay sıra) ve 4 sütun var. Önce satır: <b>2×4</b>.</p>'},
+ {t:'mc',q:'Sarı elemanın adresi ne?'+ROW(M(m,{h:[i+','+j]})),opts:optsWith('a'+sub[i+1]+sub[j+1],[...(i!==j?['a'+sub[j+1]+sub[i+1]]:[]),...[0,1,2].flatMap(a=>[0,1,2].map(b=>'a'+sub[a+1]+sub[b+1]))]),a:null,ans:'a'+sub[i+1]+sub[j+1],sol:ROW(M(m,{h:[i+','+j],r:[i]}))+'<p>Mavi satıra bak: <b>'+(i+1)+'. satır</b>. Sarının sütunu: <b>'+(j+1)+'. sütun</b>. Adres <b>a'+sub[i+1]+sub[j+1]+'</b>.</p>'},
+ {t:'num',q:'Bu matriste <b>a'+sub[i2+1]+sub[j2+1]+'</b> kaçtır?'+ROW(M(R)),a:R[i2][j2],sol:ROW(M(R,{r:[i2],h:[i2+','+j2]}))+'<p>'+(i2+1)+'. satıra git (mavi), soldan '+(j2+1)+'. sayıyı al: <b>'+R[i2][j2]+'</b>.</p>'}
+ ]}},
+{name:"2×2 determinant",build(){const qs=[0,1,2].map(()=>rand2(-4,7));
+ return [
+ {t:'learn',title:'2×2 determinant: çapraz çarp, çıkar',frames:[
+  ROW(M([['a','b'],['c','d']]))+'<p>Her kare matrisin bir <b>determinant</b> (det) sayısı vardır. 2×2 için formül çok basit.</p>',
+  ROW(M([['a','b'],['c','d']],{h:['0,0','1,1']}))+'<p><b>1)</b> Sol üstten sağ alta çarp: <b>a·d</b></p>',
+  ROW(M([['a','b'],['c','d']],{h:['0,1','1,0']}))+'<p><b>2)</b> Sağ üstten sol alta çarp: <b>b·c</b></p>',
+  ROW(M([['a','b'],['c','d']]))+CALC('det = a·d − b·c')+'<p><b>3)</b> Birinciden ikinciyi çıkar.</p>']},
+ {t:'learn',title:'Örnek',frames:[
+  ROW(M([[4,1],[5,2]],{h:['0,0','1,1']}))+CALC('4 · 2 = 8'),
+  ROW(M([[4,1],[5,2]],{h:['0,1','1,0']}))+CALC('1 · 5 = 5'),
+  ROW(M([[4,1],[5,2]]))+CALC('det = 8 − 5 = 3'),
+  ROW(M([[3,-2],[1,4]]))+CALC('det = 3·4 − (−2)·1\n    = 12 − (−2)\n    = 12 + 2 = 14')+WARN('Negatif sayıları <b>parantez</b> içinde yaz. Eksiyi eksiden çıkarınca artı olur.')]},
+ ...qs.map(m=>({t:'num',q:'det kaç?'+ROW(M(m)),a:det2(m),sol:det2Sol(m)}))
+ ]}},
+{name:"İşaret deseni",build(){const ps=[0,1,2].map(()=>[ri(0,2),ri(0,2)]);
+ return [
+ {t:'learn',title:'Her konumun bir işareti var',frames:[
+  ROW(M(signGrid(3)))+'<p>3×3 matriste her konumun bir işareti var. Sol üst köşe <b>+</b>, sonra satranç tahtası gibi <b>+ − + −</b> diye değişir.</p>',
+  ROW(M([['1+1=2','1+2=3','1+3=4'],['2+1=3','2+2=4','2+3=5'],['3+1=4','3+2=5','3+3=6']]))+'<p>Neden? <b>satır no + sütun no</b> topla.<br>Toplam <b>çift</b> ise <b>+</b>, <b>tek</b> ise <b>−</b>.</p>',
+  ROW(M(signGrid(3),{h:['1,2']}))+'<p>Örnek: 2. satır, 3. sütun → 2 + 3 = 5 → tek → <b>−</b></p>']},
+ ...ps.map(([i,j])=>({t:'mc',q:'Sarı konumun işareti ne?'+ROW(M([['·','·','·'],['·','·','·'],['·','·','·']],{h:[i+','+j]})),opts:['+','−'],a:sgn(i,j)>0?0:1,sol:ROW(M(signGrid(3),{h:[i+','+j]}))+CALC((i+1)+'. satır + '+(j+1)+'. sütun = '+(i+j+2)+' → '+((i+j)%2===0?'çift → +':'tek → −'))}))
+ ]}},
+{name:"Minör ve kofaktör",build(){const qs=[0,1,2].map(()=>({m:rand3(-2,5,1),i:ri(0,2),j:ri(0,2)}));const ex=[[4,1,0],[-1,2,2],[5,2,0]];
+ return [
+ {t:'learn',title:'Minör: sil, kalanın det\'ini al',frames:[
+  ROW(M(ex))+'<p>3×3 matriste her elemanın bir <b>minörü</b> var. Örneğin sol üstteki 4\'ün minörünü bulalım.</p>',
+  ROW(M(ex,{h:['0,0']}))+'<p>4, <b>1. satır, 1. sütunda</b>.</p>',
+  ROW(M(ex,delCells(0,0)))+'<p>Onun <b>satırını ve sütununu sil</b> (gri). Sarı 4 sayı kaldı.</p>',
+  ROW(M(ex,delCells(0,0)),OP('kalan'),M([[2,2],[2,0]]))+CALC('Minör M₁₁ = 2·0 − 2·2 = −4')+'<p>Kalan 2×2\'nin det\'i = <b>minör</b>.</p>']},
+ {t:'learn',title:'Kofaktör = işaret × minör',frames:[
+  ROW(M(signGrid(3),{h:['0,1']}))+'<p><b>Kofaktör</b>, minöre o konumun işaretini eklemektir: <b>C<sub>ij</sub> = (işaret) × M<sub>ij</sub></b></p>',
+  cofSol(ex,0,1)+'<p>Minör −10 çıktı, konum <b>−</b> olduğu için −(−10) = <b>10</b>.</p>'+WARN('İşaret <b>sayının kendisine değil, konumuna</b> bakar.'),
+  cofSol(ex,1,2)]},
+ ...qs.map(({m,i,j})=>({t:'num',q:'<b>C'+sub[i+1]+sub[j+1]+'</b> kofaktörü kaç?'+ROW(M(m,{h:[i+','+j]})),a:cof(m,i,j),sol:cofSol(m,i,j)}))
+ ]}},
+{name:"Transpoz",build(){let m,wrong1,wrong2;do{m=rand3(0,9,0);wrong1=m.map(r=>r.slice().reverse());wrong2=m.slice().reverse()}while(new Set([T(m),m,wrong1,wrong2].map(x=>JSON.stringify(x))).size<4);const i=ri(0,2),j=ri(0,2);const m2=rand3(-3,9,0);
+ const optsRaw=[T(m),m,wrong1,wrong2];const order=shuffle([0,1,2,3]);
+ return [
+ {t:'learn',title:'Transpoz: satırlar sütun olur',frames:[
+  ROW(M([[1,2,3],[4,5,6],[7,8,9]],{r:[0]}),OP('transpoz'),M([[1,4,7],[2,5,8],[3,6,9]],{h:['0,0','1,0','2,0']}))+'<p>1. satır (1 2 3) → <b>1. sütun</b> olur.</p>',
+  ROW(M([[1,2,3],[4,5,6],[7,8,9]],{r:[1]}),OP('transpoz'),M([[1,4,7],[2,5,8],[3,6,9]],{h:['0,1','1,1','2,1']}))+'<p>2. satır (4 5 6) → <b>2. sütun</b>.</p>',
+  ROW(M([[1,2,3],[4,5,6],[7,8,9]],{r:[2]}),OP('transpoz'),M([[1,4,7],[2,5,8],[3,6,9]],{h:['0,2','1,2','2,2']}))+'<p>3. satır (7 8 9) → <b>3. sütun</b>. Gösterimi: <b>Aᵀ</b>.</p>'+TIP('Köşegen (1, 5, 9) yerinde kalır. (i,j) elemanı (j,i) yerine gider.')]},
+ {t:'mc',q:'Aᵀ hangisi?'+ROW(EQ('A ='),M(m)),opts:order.map(k=>M(optsRaw[k])),a:order.indexOf(0),sol:ROW(M(m,{r:[0]}),OP('transpoz'),M(T(m),{h:['0,0','1,0','2,0']}))+'<p>A\'nın 1. satırı ('+m[0].join(', ')+') Aᵀ\'nin 1. sütunu oldu. Diğerleri de aynı.</p>'},
+ {t:'num',q:'Aᵀ\'nin <b>'+(i+1)+'. satır '+(j+1)+'. sütun</b> elemanı kaç?'+ROW(EQ('A ='),M(m2)),a:m2[j][i],sol:ROW(M(m2,{h:[j+','+i]}),OP('transpoz'),M(T(m2),{h:[i+','+j]}))+'<p>Aᵀ\'nin ('+(i+1)+','+(j+1)+') elemanı = A\'nın <b>('+(j+1)+','+(i+1)+')</b> elemanı = <b>'+m2[j][i]+'</b>. İndisler yer değiştirir.</p>'}
+ ]}},
+{name:"adj: 2×2 kısayolu",build(){const qs=[0,1].map(()=>rand2(-4,7));let m3,ad,w1,w2,w3;do{m3=rand2(-3,6);ad=[[m3[1][1],-m3[0][1]],[-m3[1][0],m3[0][0]]];
+ w1=[[m3[1][1],m3[0][1]],[m3[1][0],m3[0][0]]];w2=[[-m3[0][0],m3[0][1]],[m3[1][0],-m3[1][1]]];w3=[[m3[0][0],-m3[1][0]],[-m3[0][1],m3[1][1]]]}while(new Set([ad,w1,w2,w3].map(x=>JSON.stringify(x))).size<4);const ord=shuffle([0,1,2,3]);const raw=[ad,w1,w2,w3];
+ return [
+ {t:'learn',title:'adj(A) nedir?',frames:[
+  '<p><b>adj(A)</b> ("adjoint"), A\'nın kofaktörlerinden yapılan bir matris. Ters matrisi bulmak için kullanılır:</p>'+CALC('A⁻¹ = adj(A) / det(A)')+'<p>2×2 için çok kolay bir kısayolu var.</p>',
+  ROW(M([['a','b'],['c','d']],{h:['0,0','1,1']}),OP('adj'),M([['d','−b'],['−c','a']],{h:['0,0','1,1']}))+'<p><b>1)</b> Köşegendeki a ile d <b>yer değiştirir</b>.</p>',
+  ROW(M([['a','b'],['c','d']],{r:[]  ,h:['0,1','1,0']}),OP('adj'),M([['d','−b'],['−c','a']],{h:['0,1','1,0']}))+'<p><b>2)</b> Diğer ikisinin (b ve c) <b>işareti çevrilir</b>, yerleri aynı kalır.</p>',
+  ROW(M([[3,1],[5,2]]),OP('adj'),M([[2,-1],[-5,3]]))+'<p>Örnek: 3 ↔ 2 yer değiştirdi, 1 → −1, 5 → −5.</p>']},
+ {t:'mc',q:'adj(A) hangisi?'+ROW(EQ('A ='),M(m3)),opts:ord.map(k=>M(raw[k])),a:ord.indexOf(0),sol:ROW(M(m3,{h:['0,0','1,1']}),OP('adj'),M(ad,{h:['0,0','1,1']}))+'<p>Köşegen yer değiştirir ('+m3[0][0]+' ↔ '+m3[1][1]+'), diğer ikisinin işareti çevrilir.</p>'},
+ ...qs.map(m=>({t:'grid',q:'adj(A)\'yı yaz.'+ROW(EQ('A ='),M(m)),rows:2,cols:2,a:[[m[1][1],-m[0][1]],[-m[1][0],m[0][0]]],sol:ROW(M(m),OP('adj'),M([[m[1][1],-m[0][1]],[-m[1][0],m[0][0]]],{h:['0,0','1,1']}))+CALC('Köşegen: '+m[0][0]+' ↔ '+m[1][1]+'\n'+P(m[0][1])+' → '+(-m[0][1])+',   '+P(m[1][0])+' → '+(-m[1][0]))}))
+ ]}},
+{name:"adj: 3×3",build(){const ex=[[4,1,0],[-1,2,2],[5,2,0]];const C=rand3(-5,9,0);const ii=ri(0,2),jj=ri(0,2);const R=rand3(0,3,3);
+ return [
+ {t:'learn',title:'3×3 adj: 2 aşama',frames:[
+  '<p>3×3 matriste kısayol yok. İki aşama var:</p>'+CALC('1) 9 elemanın hepsinin kofaktörünü bul\n2) Kofaktör matrisinin TRANSPOZUNU al')+WARN('En çok yapılan hata: transpozu unutmak!'),
+  ROW(EQ('A ='),M(ex))+'<p>Güz 2025 sınav sorusu. Önce 9 kofaktör:</p>'+cofGrid(ex),
+  ROW(EQ('Kofaktör matrisi ='),M(cofMat(ex),{r:[0]}))+'<p>Kofaktörleri bulundukları yere yazdık.</p>',
+  ROW(M(cofMat(ex),{r:[0]}),OP('transpoz'),M(adj3(ex),{h:['0,0','1,0','2,0']}))+'<p>Satırları sütun yaptık. Sağdaki matris <b>adj(A)</b>.</p>']},
+ {t:'mc',q:'adj(A)\'nın <b>('+(ii+1)+','+(jj+1)+')</b> elemanı hangi kofaktöre eşittir?',opts:optsWith('C'+sub[jj+1]+sub[ii+1],[...(ii!==jj?['C'+sub[ii+1]+sub[jj+1]]:[]),'M'+sub[ii+1]+sub[jj+1],'a'+sub[jj+1]+sub[ii+1],'a'+sub[ii+1]+sub[jj+1]]),a:null,ans:'C'+sub[jj+1]+sub[ii+1],sol:'<p>adj, kofaktör matrisinin transpozu. Transpozda (i,j) ile (j,i) yer değiştirir. Yani adj\'ın ('+(ii+1)+','+(jj+1)+') elemanı = <b>C'+sub[jj+1]+sub[ii+1]+'</b>.</p>'+ROW(M(signGrid(3).map((r,a)=>r.map((_,b)=>'C'+sub[a+1]+sub[b+1])),{h:[jj+','+ii]}),OP('transpoz'),M(T(signGrid(3).map((r,a)=>r.map((_,b)=>'C'+sub[a+1]+sub[b+1]))),{h:[ii+','+jj]}))},
+ {t:'grid',q:'Kofaktör matrisi bu. <b>adj(A)</b>\'yı yaz (transpoz al).'+ROW(M(C)),rows:3,cols:3,a:T(C),sol:ROW(M(C,{r:[0]}),OP('transpoz'),M(T(C),{h:['0,0','1,0','2,0']}))+'<p>Her satırı sütun olarak yaz.</p>'},
+ {t:'grid',q:'adj(A)\'yı bul. (Kâğıt kalem kullan, 9 kofaktörü hesapla.)'+ROW(EQ('A ='),M(R)),rows:3,cols:3,a:adj3(R),sol:adjSol(R)}
+ ]}},
+{name:"det ve ters matris",build(){let m2;do{m2=rand2(-3,6)}while(![1,-1,2,-2].includes(det2(m2)));const d2=det2(m2);const adj2=[[m2[1][1],-m2[0][1]],[-m2[1][0],m2[0][0]]];
+ const zc=ri(0,2);let RR;do{RR=[[0,0,0],[0,0,0],[0,0,0]].map(r=>r.map(()=>ri(-2,5)));RR[0][zc]=0;RR[2][zc]=0;if(RR[1][zc]===0)RR[1][zc]=ri(1,4)}while(det3(RR)===0);
+ const ex=[[1,2,0],[0,1,3],[1,0,1]];
+ return [
+ {t:'learn',title:'3×3 determinant (kofaktörlerle)',frames:[
+  '<p>Bir satır seç. Her elemanı <b>kendi kofaktörüyle</b> çarp, topla:</p>'+CALC('det A = a₁₁·C₁₁ + a₁₂·C₁₂ + a₁₃·C₁₃'),
+  ROW(M(ex,{r:[0]}))+CALC('C₁₁ = 1,  C₁₂ = 3,  C₁₃ = −1\ndet = 1·1 + 2·3 + 0·(−1) = 7'),
+  ROW(M([[4,1,0],[-1,2,2],[5,2,0]],{h:['0,2','1,2','2,2']}))+'<p><b>Kısayol:</b> en çok <b>0</b> olan satır/sütunu seç. Burada 3. sütunda iki 0 var, sadece ortadaki 2 kalır:</p>'+CALC('det = 2 · C₂₃ = 2 · (−3) = −6')]},
+ {t:'learn',title:'Ters matris',frames:[
+  CALC('A⁻¹ = adj(A) / det(A)')+'<p>adj\'ın <b>her elemanını</b> det\'e böl.</p>'+WARN('det A = 0 ise bölme yapılamaz → <b>A⁻¹ yoktur</b> (A tersinir değil).'),
+  ROW(EQ('A ='),M([[3,1],[5,2]]))+CALC('det = 3·2 − 1·5 = 1')+ROW(EQ('A⁻¹ = (1/1)·'),M([[2,-1],[-5,3]])),
+  ROW(EQ('A ='),M([[2,1],[4,3]]))+CALC('det = 2·3 − 1·4 = 2')+ROW(EQ('A⁻¹ = ½ ·'),M([[3,-1],[-4,2]]),EQ('='),M([['3/2','−1/2'],[-2,1]])),
+  '<p><b>Kontrol:</b> A · A⁻¹ = I (birim matris) olmalı. 3×3\'te: A\'nın bir satırı × adj\'ın aynı numaralı sütunu = det, farklı numaralı sütunu = 0.</p>']},
+ {t:'grid',q:'A⁻¹\'i bul. (Kesir yazabilirsin: 3/2 gibi.)'+ROW(EQ('A ='),M(m2)),rows:2,cols:2,a:adj2.map(r=>r.map(v=>v/d2)),sol:det2Sol(m2)+ROW(EQ('adj ='),M(adj2))+ROW(EQ('A⁻¹ = (1/'+d2+')·'),M(adj2),EQ('='),M(adj2.map(r=>r.map(v=>fr(v,d2)).map(s=>s.replace('-','−')))))},
+ {t:'num',q:'det A kaç? (En çok 0 olan sütunu kullan.)'+ROW(M(RR)),a:det3(RR),sol:(()=>{let s='<p>'+(zc+1)+'. sütunda iki 0 var. Sadece ortadaki ('+RR[1][zc]+') kalır.</p>'+cofSol(RR,1,zc)+CALC('det = '+P(RR[1][zc])+' · C₂'+sub[zc+1]+' = '+P(RR[1][zc])+' · '+P(cof(RR,1,zc))+' = '+(RR[1][zc]*cof(RR,1,zc)));return s})()},
+ {t:'mc',q:'det A = 0 ise ne olur?',opts:['A⁻¹ yoktur','A⁻¹ = adj(A)','A⁻¹ = 0','A⁻¹ = A'],a:0,sol:'<p>A⁻¹ = adj(A)/det(A). 0\'a bölünemez, bu yüzden <b>A tersinir değildir</b>.</p>'}
+ ]}},
+{name:"Formül soruları",build(){const n=pick([3,4]);const d=pick([2,3,-2,4]);const c=pick([2,3]);
+ const a1=Math.pow(d,n-1),a2=Math.pow(c,n)*a1,a3=a1/d;
+ return [
+ {t:'learn',title:'Sayı verilmez, sadece det A verilir',frames:[
+  '<p>Bazen matris verilmez, sadece <b>det A</b> ve boyut (n) verilir. O zaman formül kullanırsın:</p>'+CALC('det(adj A) = (det A)ⁿ⁻¹\ndet(cA)     = cⁿ · det A\ndet(A⁻¹)    = 1 / det A\ndet(AB)     = det A · det B\ndet(Aᵀ)     = det A'),
+  '<p><b>Örnek:</b> A 3×3 (n = 3), det A = 4</p>'+CALC('det(adj A)     = 4³⁻¹ = 4² = 16\ndet(2·adj A)   = 2³ · 16 = 128\ndet(A⁻¹·adj A) = (1/4) · 16 = 4')+TIP('Parçala: önce sayı varsa cⁿ, sonra çarpımları ayır, her parçanın det\'ini bul.')]},
+ {t:'num',q:'A '+n+'×'+n+', det A = '+d+'. <b>det(adj A)</b> = ?',a:a1,sol:CALC('n = '+n+'\ndet(adj A) = (det A)ⁿ⁻¹ = '+P(d)+'^'+(n-1)+' = '+a1)},
+ {t:'num',q:'A '+n+'×'+n+', det A = '+d+'. <b>det('+c+'·adj A)</b> = ?',a:a2,sol:CALC('det('+c+'·adj A) = '+c+'ⁿ · det(adj A)\n= '+c+'^'+n+' · '+P(a1)+'\n= '+Math.pow(c,n)+' · '+P(a1)+' = '+a2)},
+ {t:'num',q:'A '+n+'×'+n+', det A = '+d+'. <b>det(A⁻¹ · adj A)</b> = ? (kesir olabilir)',a:a3,sol:CALC('det(A⁻¹) · det(adj A)\n= (1/'+P(d)+') · '+P(a1)+'\n= '+fr(a1,d).replace('-','−'))}
+ ]}},
+{name:"Tek eleman ve k",build(){const ex=[[1,2,0],[0,1,3],[1,0,1]];const i=ri(0,2),j=ri(0,2);const k1=pick([2,3]);
+ return [
+ {t:'learn',title:'A⁻¹\'in sadece bir elemanı',frames:[
+  '<p>"A⁻¹\'in (i,j) elemanını bul" denirse bütün adj\'ı hesaplama!</p>'+CALC('(A⁻¹)ᵢⱼ = Cⱼᵢ / det A')+WARN('İndisler <b>TERS</b>: transpoz yüzünden (1,3) için <b>C₃₁</b> lazım.'),
+  ROW(EQ('A ='),M(ex))+'<p>(A⁻¹)₁₃ = ? &nbsp; det A = 7. Lazım olan: <b>C₃₁</b></p>'+cofSol(ex,2,0)+CALC('(A⁻¹)₁₃ = 6 / 7')]},
+ {t:'learn',title:'Hangi k için tersinir?',frames:[
+  '<p>A tersinir ⇔ <b>det A ≠ 0</b>. Yöntem:</p>'+CALC('1) det\'i k cinsinden yaz\n2) det = 0 yapan k\'ları bul\n3) Cevap: o k\'lar HARİÇ'),
+  ROW(EQ('A ='),M([[1,'k'],['k',4]]))+CALC('det = 1·4 − k·k = 4 − k²\n4 − k² = 0  →  k = 2 veya k = −2\nCevap: k ≠ 2 ve k ≠ −2')]},
+ {t:'num',q:'(A⁻¹)'+sub[i+1]+sub[j+1]+' kaç? (det A = 7, kesir yaz)'+ROW(EQ('A ='),M(ex)),a:cof(ex,j,i)/7,sol:'<p>İndisler ters: (A⁻¹)'+sub[i+1]+sub[j+1]+' için <b>C'+sub[j+1]+sub[i+1]+'</b> lazım.</p>'+cofSol(ex,j,i)+CALC('(A⁻¹)'+sub[i+1]+sub[j+1]+' = '+cof(ex,j,i)+' / 7 = '+fr(cof(ex,j,i),7).replace('-','−'))},
+ {t:'mc',q:'A hangi k değerleri için tersinir?'+ROW(EQ('A ='),M([['k',1,0],[1,'k',0],[0,0,2]])),opts:['k ≠ 1 ve k ≠ −1','Sadece k = 1','Her k için','k ≠ 2'],a:0,sol:ROW(M([['k',1,0],[1,'k',0],[0,0,2]],{h:['2,2']}))+'<p>3. satırda iki 0 var, sadece 2 kalır (işaret +).</p>'+CALC('det = 2 · (k·k − 1·1) = 2(k² − 1)\n= 0  →  k = 1 veya k = −1\nCevap: k ≠ ±1')},
+ {t:'mc',q:'A hangi k değerleri için tersinir?'+ROW(EQ('A ='),M([[k1,'k'],[1,1]])),opts:shuffle(['k ≠ '+k1,'k = '+k1,'Her k için','k ≠ 0']),a:null,ans:'k ≠ '+k1,sol:CALC('det = '+k1+'·1 − k·1 = '+k1+' − k\n= 0  →  k = '+k1+'\nCevap: k ≠ '+k1)}
+ ]}},
+{name:"Final: sınav provası",build(){const A=[[2,0,1],[1,3,0],[0,1,1]];const Ad=adj3(A),d=det3(A);
+ return [
+ {t:'learn',title:'Gerçek sınav sorusu gibi',frames:[ROW(EQ('A ='),M(A))+'<p>Sınavdaki gibi: (a) adj(A) (b) det(A) (c) A⁻¹. Kâğıt kalemle çöz, cevapları gir.</p>'+TIP('Sıra: 9 kofaktör → transpoz → det → böl.')]},
+ {t:'grid',q:'(a) adj(A) = ?'+ROW(EQ('A ='),M(A)),rows:3,cols:3,a:Ad,sol:adjSol(A)},
+ {t:'num',q:'(b) det(A) = ?'+ROW(EQ('A ='),M(A)),a:d,sol:ROW(M(A,{r:[0]}))+CALC('1. satırdan: 2·C₁₁ + 0·C₁₂ + 1·C₁₃\n= 2·3 + 0 + 1·1 = 7')},
+ {t:'grid',q:'(c) A⁻¹ = ? (kesir yaz: 3/7 gibi)'+ROW(EQ('A ='),M(A)),rows:3,cols:3,a:Ad.map(r=>r.map(v=>v/d)),sol:ROW(EQ('A⁻¹ = (1/7)·'),M(Ad),EQ('='),M(Ad.map(r=>r.map(v=>fr(v,7).replace('-','−')))))+'<p>adj\'ın her elemanını 7\'ye böl.</p>'}
+ ]}}
+];
+
+// ---------- state ----------
+let st={xp:0,done:{}};try{const s=JSON.parse(localStorage.getItem('adj221')||'null');if(s)st=s}catch(e){}
+const save=()=>{try{localStorage.setItem('adj221',JSON.stringify(st))}catch(e){}};
+const app=document.getElementById('app');
+let cur=null;
+
+function home(){app.innerHTML='<div class="hero"><div style="font-size:56px">🎯</div><div class="big">Gökçe, bu sefer<br><span>221\'i geçiyoruz!</span></div><p class="mut">adj, kofaktör ve ters matris · sıfırdan, adım adım</p><button id="go" style="font-size:20px;padding:16px 44px;margin-top:16px">Başla</button></div>';document.getElementById('go').onclick=map}
+function map(){let h='<div class="top"><h2 style="margin:0;flex:1">Bölümler</h2><span class="xp">⭐ '+st.xp+' XP</span></div><p class="mut">Sırayla git. Her bölüm önce anlatır, sonra sorar.</p>';
+ LEVELS.forEach((L,i)=>{const d=st.done[i];const lock=i>0&&!st.done[i-1]&&!d;h+='<button class="lv '+(d?'done':'')+(lock?' lock':'')+'" data-i="'+i+'" '+(lock?'disabled':'')+'><span class="num">'+(d?'✓':(i+1))+'</span><span>'+L.name+'</span><span class="stars">'+(d?'★'.repeat(d)+'☆'.repeat(3-d):(lock?'🔒':''))+'</span></button>'});
+ h+='<div style="text-align:center;margin-top:10px"><button class="sec" id="home">Ana sayfa</button></div>';app.innerHTML=h;
+ app.querySelectorAll('.lv').forEach(b=>b.onclick=()=>startLevel(+b.dataset.i));document.getElementById('home').onclick=home}
+function startLevel(i){cur={i,steps:LEVELS[i].build(),k:0,f:0,right:0,total:0,answered:false};cur.total=cur.steps.filter(s=>s.t!=='learn').length;render()}
+function header(){const p=Math.round(100*cur.k/cur.steps.length);return '<div class="top"><button class="sec" id="back" style="padding:8px 12px">✕</button><div class="bar"><div style="width:'+p+'%"></div></div><span class="xp">⭐ '+st.xp+'</span></div><div class="mut" style="font-size:14px">'+(cur.i+1)+'. '+LEVELS[cur.i].name+'</div>'}
+function render(){if(cur.k>=cur.steps.length)return finish();const s=cur.steps[cur.k];cur.answered=false;
+ let h=header()+'<div class="card">';
+ if(s.t==='learn'){const fr_=s.frames;h+='<div class="mut" style="font-size:13px;font-weight:700;letter-spacing:.5px">📘 ÖĞREN</div><h2>'+s.title+'</h2><div id="fr">'+fr_[cur.f]+'</div>';
+  if(fr_.length>1)h+='<div class="frameNav">'+fr_.map((_,k)=>'<span class="dot '+(k===cur.f?'on':'')+'"></span>').join('')+'</div>';
+  h+='<div class="nav"><button class="sec" id="prev" '+(cur.f===0&&cur.k===0?'disabled':'')+'>Geri</button><button id="next">'+(cur.f<fr_.length-1?'Devam':'Anladım →')+'</button></div></div>';app.innerHTML=h;
+  document.getElementById('next').onclick=()=>{if(cur.f<fr_.length-1)cur.f++;else{cur.k++;cur.f=0}render()};
+  document.getElementById('prev').onclick=()=>{if(cur.f>0)cur.f--;else if(cur.k>0){cur.k--;const p=cur.steps[cur.k];cur.f=p.t==='learn'?p.frames.length-1:0}render()};
+ }else{h+='<div class="mut" style="font-size:13px;font-weight:700;letter-spacing:.5px">✏️ SORU</div><div>'+s.q+'</div>';
+  if(s.t==='mc'){h+='<div class="opts">'+s.opts.map((o,k)=>'<button class="opt" data-k="'+k+'">'+o+'</button>').join('')+'</div>'}
+  if(s.t==='num'){h+='<div class="row"><input class="n" id="ans" inputmode="text" placeholder="cevap" autocomplete="off"></div>'}
+  if(s.t==='grid'){h+='<div class="row"><span class="mx"><span class="mg" style="grid-template-columns:repeat('+s.cols+',auto)">';for(let r=0;r<s.rows;r++)for(let c=0;c<s.cols;c++)h+='<input class="gi" data-r="'+r+'" data-c="'+c+'" autocomplete="off">';h+='</span></span></div>'}
+  h+='<div class="err" id="err"></div><div id="fb"></div><div class="nav"><span></span><button id="chk">Kontrol et</button></div></div>';app.innerHTML=h;
+  let sel=null;if(s.t==='mc')app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(cur.answered)return;app.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.k;document.getElementById('err').textContent=''});
+  app.querySelectorAll('input').forEach(x=>x.oninput=()=>{document.getElementById('err').textContent=''});
+  const fi=app.querySelector('input');if(fi)fi.focus();
+  app.querySelectorAll('input').forEach(x=>x.onkeydown=e=>{if(e.key==='Enter')document.getElementById('chk').click()});
+  document.getElementById('chk').onclick=()=>{if(cur.answered){cur.k++;cur.f=0;render();return}check(s,sel)}}
+ document.getElementById('back').onclick=map;window.scrollTo(0,0)}
+function check(s,sel){let ok=false;const err=document.getElementById('err');
+ if(s.t==='mc'){if(sel===null){err.textContent='Önce bir şık seç.';return}const correct=s.a!==null?s.a:s.opts.indexOf(s.ans);ok=sel===correct;
+  app.querySelectorAll('.opt').forEach((b,k)=>{if(k===correct)b.classList.add('ok');else if(k===sel)b.classList.add('bad')})}
+ if(s.t==='num'){const v=parseAns(document.getElementById('ans').value);if(v===null){err.textContent='Bir sayı yaz (örnek: 5, −3 veya 2/3).';return}ok=same(v,s.a);document.getElementById('ans').classList.add(ok?'okI':'badI')}
+ if(s.t==='grid'){const ins=[...app.querySelectorAll('.gi')];const vals=ins.map(x=>parseAns(x.value));if(vals.some(v=>v===null)){err.textContent='Bütün kutuları doldur (kesir yazabilirsin: 2/3).';return}
+  ok=true;ins.forEach((x,k)=>{const r=+x.dataset.r,c=+x.dataset.c;const g=same(vals[k],s.a[r][c]);x.classList.add(g?'okI':'badI');if(!g)ok=false})}
+ cur.answered=true;if(ok){cur.right++;st.xp+=10;save()}
+ const praise=pick(['Harika! 🎉','Süpersin! 💪','Tam isabet! 🎯','Aynen böyle! ✨']);
+ document.getElementById('fb').innerHTML=ok?'<div class="fb ok"><h3>'+praise+' +10 XP</h3><details><summary class="mut" style="cursor:pointer">Çözümü yine de gör</summary>'+s.sol+'</details></div>':'<div class="fb bad"><h3>Olmadı, doğrusu böyle 👇</h3>'+s.sol+(s.t==='grid'?'<p class="mut">Kırmızı kutular yanlış olanlar.</p>':'')+'</div>';
+ const b=document.getElementById('chk');b.textContent='Devam →';app.querySelectorAll('.opt').forEach(x=>x.disabled=false);
+ document.querySelector('.top .xp').textContent='⭐ '+st.xp}
+function finish(){const r=cur.total?cur.right/cur.total:1;const stars=r>=0.99?3:r>=0.6?2:1;st.done[cur.i]=Math.max(st.done[cur.i]||0,stars);st.xp+=20;save();
+ const last=cur.i===LEVELS.length-1;
+ app.innerHTML='<div class="hero"><div style="font-size:56px">'+(stars===3?'🏆':stars===2?'🎉':'💪')+'</div><div class="big" style="font-size:30px">'+(last?'Gökçe, sınava hazırsın!':'Bölüm bitti!')+'</div><p style="font-size:28px;color:#e8b500">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'</p><p>'+cur.right+' / '+cur.total+' doğru · +20 XP bonus</p>'+(stars<3?'<p class="mut">Tekrar oynarsan sorular yeni sayılarla gelir.</p>':'')+
+ '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="sec" id="again">Tekrar oyna</button>'+(last?'':'<button id="nextL">Sonraki bölüm →</button>')+'<button class="sec" id="mapB">Bölümler</button></div></div>';
+ document.getElementById('again').onclick=()=>startLevel(cur.i);document.getElementById('mapB').onclick=map;if(!last)document.getElementById('nextL').onclick=()=>startLevel(cur.i+1)}
+home();
+</script>
+</body>
+</html>
